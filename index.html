@@ -1466,10 +1466,18 @@ function drawBackRunner(c,x,y,sc,who,ph,stum,frz=0,softShoulders=false){
   if(who==='moises'){
     rr(c,-10,hipY-34,20,36,7);c.fillStyle='#FFD23F';c.fill();c.strokeStyle=C.ink;c.lineWidth=2.2;c.stroke();
     if(softShoulders){
-      // Rounded shirt caps blend the sleeves into the upper back instead of making the arms look glued on.
-      for(const k of[-1,1]){c.beginPath();c.moveTo(k*5.5,hipY-32);c.quadraticCurveTo(k*11.5,hipY-37,k*16,hipY-29);c.quadraticCurveTo(k*16.5,hipY-23,k*10.5,hipY-21);c.quadraticCurveTo(k*7,hipY-24,k*5.5,hipY-32);c.closePath();c.fillStyle='#FFD23F';c.fill();c.strokeStyle=C.ink;c.lineWidth=1.8;c.stroke()}
+      // Broader curved shoulder yoke: the shirt flows from the neck across each shoulder cap.
+      c.fillStyle='#FFD23F';c.strokeStyle=C.ink;c.lineWidth=1.8;c.beginPath();
+      c.moveTo(-7,hipY-34);c.quadraticCurveTo(-15,hipY-39,-20,hipY-30);
+      c.quadraticCurveTo(-21,hipY-24,-14,hipY-20);c.quadraticCurveTo(0,hipY-16,14,hipY-20);
+      c.quadraticCurveTo(21,hipY-24,20,hipY-30);c.quadraticCurveTo(15,hipY-39,7,hipY-34);
+      c.quadraticCurveTo(0,hipY-29,-7,hipY-34);c.closePath();c.fill();c.stroke();
+      c.strokeStyle='#d6a51f';c.lineWidth=1.1;c.beginPath();c.moveTo(-12,hipY-28);c.quadraticCurveTo(0,hipY-22,12,hipY-28);c.stroke();
     }
-    for(const k of[-1,1]){c.save();c.translate(k*10,hipY-30);c.rotate(armA(k));const L=22*armL(k);poly(c,[0,0,0,L],6,'#EDC6A6');dot(c,0,L,3.3,'#EDC6A6',true,1.4);poly(c,[0,-1,0,8.5],9.4,'#FFD23F');c.restore()}
+    for(const k of[-1,1]){c.save();c.translate(k*13,hipY-29);c.rotate(armA(k));const L=22*armL(k);
+      // Rounded, tapered sleeve overlaps the shoulder cap and narrows naturally toward the elbow.
+      c.fillStyle='#FFD23F';c.strokeStyle=C.ink;c.lineWidth=1.7;c.beginPath();c.moveTo(-5.8,-2);c.quadraticCurveTo(-7.2,3,-4.5,10);c.quadraticCurveTo(-3.5,13,0,13);c.quadraticCurveTo(4,13,4.8,9);c.lineTo(5.5,1);c.quadraticCurveTo(2,-3,-5.8,-2);c.closePath();c.fill();c.stroke();
+      poly(c,[0,9,0,L],5.6,'#EDC6A6');dot(c,0,L,3.3,'#EDC6A6',true,1.4);c.restore()}
     c.fillStyle='#EDC6A6';c.fillRect(-3,hipY-40,6,7);dot(c,0,hipY-48,11,'#EDC6A6',true,2.2);
     // bald under the cap: a little dark stubble low on the back of the head, and the beard showing at the jaw
     c.save();c.beginPath();c.arc(0,hipY-48,10,0,7);c.clip();c.fillStyle='rgba(31,24,20,.22)';c.fillRect(-11,hipY-41.5,22,6);c.restore();
@@ -2968,30 +2976,38 @@ function Piramide(){
       if(ch.ph==='eyes'){ch.wd=Math.max(ch.wd,K.dist+58);if(ch.t<=0){ch.ph='run';ch.t=6.5;ch.rd=ch.wd;ch.rx=ch.side*1.3;ch.crossX=-ch.side*1.3;ch.crossT=1.8;tone(110,.35,'sawtooth',.1,0,70);
           if(!K.chuSaid){K.chuSaid=1;K.say={t:'Moisés: ¡El chupacabras! ¡Hágase a un lado!',life:2}}}}
       else if(ch.ph==='run'){
-        const sp=K.hintT>0?88:112;
         if(ch.crossT>0){
-          // Commit to a full-width lateral crossing before attempting to intercept the players.
+          // Complete a visible edge-to-edge crossing while keeping a stable distance ahead of the players.
           const dx=ch.crossX-ch.rx,step=Math.min(Math.abs(dx),2.8*dt);
           ch.rx+=Math.sign(dx)*step;
-          // Keep pace with the advancing path so the crossing remains on screen while players walk.
-          ch.rd+=42*dt;
+          ch.rd+=22*dt;
           ch.crossT=Math.max(0,ch.crossT-dt);
         }else{
-          // Do not home continuously: give the players a readable warning and a real chance to dodge.
-          ch.ph='wind';ch.t=1.05;ch.targetD=K.dist+12;ch.targetX=clamp(K.px+pick([-.58,.58]),-.72,.72);
+          // Stop at the far edge, telegraph, then attack the lane the players occupied at that moment.
+          ch.ph='wind';ch.t=1.25;
+          ch.targetD=K.dist+8;
+          ch.targetX=clamp(K.px,-.72,.72);
         }
         ch.rx=clamp(ch.rx,-1.4,1.4);
-        if(ch.rd<K.dist-14||ch.t<=0){ch.ph='leave';ch.t=1}}
+        if(ch.rd<K.dist-14){ch.ph='leave';ch.t=1}}
       else if(ch.ph==='wind'){
-        // Telegraph the attack, then commit to the players' position at the start of the wind-up.
-        if(ch.t<=0){ch.ph='lunge';ch.t=1.25;const dd=ch.targetD-ch.rd;const a=Math.atan2(xx,dd);ch.lungeD=Math.cos(a);ch.lungeX=Math.sin(a)}
+        // Fixed aim: moving sideways during this warning avoids the committed lunge.
+        if(ch.t<=0){
+          ch.ph='lunge';ch.t=1.25;
+          // Re-sample once, at launch: the warning gives players time to dodge, not a guaranteed miss.
+          ch.targetD=K.dist+14;ch.targetX=clamp(K.px,-.72,.72);
+          const dd=ch.targetD-ch.rd,dx=(ch.targetX-ch.rx)*WX,len=Math.max(1,Math.hypot(dd,dx));
+          ch.lungeD=dd/len;ch.lungeX=dx/len;
+        }
       }
       else if(ch.ph==='lunge'){
-        // A slower, fixed-direction lunge can be sidestepped; it cannot correct toward a moving player.
-        const v=K.hintT>0?88:104;ch.rd+=ch.lungeD*v*dt;ch.rx+=ch.lungeX*v*dt/WX;
+        // A finite, non-correcting lunge leaves room to dodge after the warning.
+        const v=K.hintT>0?96:104;ch.rd+=ch.lungeD*v*dt;ch.rx+=ch.lungeX*v*dt/WX;
         ch.rx=clamp(ch.rx,-1.4,1.4);
-        if(K.slide<=0&&near(ch.rd,ch.rx,2.4,5.2)){K.hC=(K.hC||0)+1;ouch(pick(['¡AUXILIO! ¡El chupacabras!','¡Nos tumbó el chupacabras!','¡Ay, qué susto!']));K.slide=.7;G.shake=.7;ch.ph='leave';ch.t=1}
-        else if(ch.t<=0||Math.hypot(ch.targetD-ch.rd,(ch.targetX-ch.rx)*WX)>24){ch.ph='leave';ch.t=1}
+        if(K.slide<=0&&K.stun<=0&&near(ch.rd,ch.rx,3.2,7.5)){
+          K.hC=(K.hC||0)+1;ouch(pick(['¡AUXILIO! ¡El chupacabras!','¡Nos tumbó el chupacabras!','¡Ay, qué susto!']));
+          K.slide=.7;G.shake=.7;ch.ph='leave';ch.t=1;
+        }else if(ch.t<=0||Math.hypot(ch.targetD-ch.rd,(ch.targetX-ch.rx)*WX)>30){ch.ph='leave';ch.t=1}
       }
       else{if(ch.rd!==undefined){ch.rd-=24*dt;ch.rx+=ch.side*1.4*dt}if(ch.t<=0){K.chu=null;K.chuT=rnd(4,7)*(K.hintT>0?1.4:1)}}}
     if(K.dist>=K.goal){K.say={t:'¡Llegamos! ¡Qué vista tan linda!',life:2};finMG(K,K.hits<=4?'ok':'time',1000)}

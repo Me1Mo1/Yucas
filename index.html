@@ -2903,21 +2903,21 @@ function maguey(c,x,y,s,shake=0){c.save();c.translate(x,y);c.scale(s,s);c.fillSt
   c.restore()}
 function Piramide(){
   // Cholula: drag your finger to walk (up = climb, down = back down, sideways = move across the stairs). Going uphill is slow.
-  // Chihuahuas come out of the bushes and chase you for a while, then get bored. The chupacabras peeks out of an agave,
-  // aims its laser eyes (a red circle on the stairs) and fires: step out of the circle in time.
+  // Chihuahuas come out of the bushes and chase you for a while, then get bored. The chupacabras's red eyes appear in an agave,
+  // then it jumps out and runs at you: step aside in time.
   const K=mgBase('Nivel 8 · Cholula','mariachi');
   Object.assign(K,{pyr:true,dist:0,px:0,goal:1000,started:false,hits:0,stun:0,slide:0,carry:false,t:0,ph:0,say:null,mi:0,chu:null,chuT:4,chis:[],chiT:2.2,food:[],burns:[],js:{on:false,ox:0,oy:0,dx:0,dy:0},mv:0,tapT:0,botOn:false,ai:null});
-  K.hintText='Por un rato el chupacabras apunta más despacio y los chihuahuas corren menos.';K.hintDur=14;
+  K.hintText='Por un rato el chupacabras avisa con más tiempo y corre más despacio, y los chihuahuas también.';K.hintDur=14;
   const WX=40,FWD=22,BACK=32,SIDE=1.1,JR=46;
   for(let d=45;d<970;d+=rnd(42,70))K.food.push({d,k:pick(['cemita','mole','taco']),x:rnd(-.62,.62),got:false});
-  const msgs=[[.01,'Moisés: Despacito, que esta pirámide es empinada.'],[.07,'Moisés: ¡Ojo, chihuahuas! Persiguen un ratico y después se aburren.'],[.6,'Katherin: Ese bicho no se cansa de echarnos láser…'],[.86,'Moisés: ¡Ya casi! ¡Se ve la iglesia!']];
+  const msgs=[[.01,'Moisés: Despacito, que esta pirámide es empinada.'],[.07,'Moisés: ¡Ojo, chihuahuas! Persiguen un ratico y después se aburren.'],[.6,'Katherin: ¡Ese bicho no se cansa de perseguirnos!'],[.86,'Moisés: ¡Ya casi! ¡Se ve la iglesia!']];
   const L=()=>{const land=VW>VH,top=PANB()+(land?34:58),py=GY-(land?16:30),wb=Math.min(VW*.34,land?170:150);return{land,top,py,wb,wt:wb*.1,D:land?50:64,k:Math.min(charSc(),1.3)*(land?.6:.86)}};
   const yAt=(d,l)=>l.py-(l.py-l.top)*(1-1/(1+Math.max(d,-l.D*.45)/l.D));
   const fy=(y,l)=>(y-l.top)/(l.py-l.top);
   const hwAt=(y,l)=>lerp(l.wt,l.wb,fy(y,l));
   const scAt=(y,l)=>lerp(.3,1.12,clamp(fy(y,l),0,1.3))*l.k;
   K.L=L;
-  const chuBusy=()=>K.chu&&(K.chu.ph==='aim'||K.chu.ph==='lock');
+  const chuBusy=()=>K.chu&&K.chu.ph==='run';
   K.down=(x,y)=>{if(K.done||G.cry)return;audioInit();K.started=true;Object.assign(K.js,{on:true,ox:x,oy:y,dx:0,dy:0})};
   K.move=(x,y,dn)=>{if(!K.js.on)return;let dx=x-K.js.ox,dy=y-K.js.oy;const m=Math.hypot(dx,dy);if(m>JR){dx*=JR/m;dy*=JR/m}K.js.dx=dx;K.js.dy=dy};
   K.up=()=>{K.js.on=false;K.js.dx=K.js.dy=0};
@@ -2957,23 +2957,22 @@ function Piramide(){
         else if(c_.t>.75){c_.st='leave';c_.t=0;c_.bored=1}}
       else{c_.x+=c_.side*1.1*dt;c_.d+=12*dt}}
     K.chis=K.chis.filter(c_=>Math.abs(c_.x)<1.9&&c_.d-K.dist>-45);
-    // the chupacabras and its laser eyes
-    if(!K.chu){if(p>.15&&p<.95)K.chuT-=dt;if(K.chuT<=0){K.chu={wd:K.dist+rnd(44,58),side:Math.random()<.5?-1:1,ph:'rise',t:.5,shots:p>.55?3:2,rise:0,rd:K.dist,rx:K.px,fire:0};
+    // the chupacabras: red eyes glow in an agave, then it jumps out and runs at you
+    if(!K.chu){if(p>.15&&p<.95)K.chuT-=dt;if(K.chuT<=0){K.chu={wd:K.dist+rnd(72,86),side:Math.random()<.5?-1:1,ph:'eyes',t:K.hintT>0?1.7:1.2};
         if(!K.chuSeen){K.chuSeen=1;K.say={t:'Katherin: Moisés… ¿qué son esos ojos rojos en las matas?',life:2.2}}}}
-    else{const ch=K.chu;ch.t-=dt;ch.wd=Math.max(ch.wd,K.dist+18);if(ch.fire>0)ch.fire-=dt;
-      if(ch.ph==='rise'){ch.rise=Math.min(1,ch.rise+dt*2.4);if(ch.t<=0){ch.ph='aim';ch.t=K.hintT>0?1.5:1;ch.rd=K.dist+(ch.side?0:0);ch.rx=K.px}}
-      else if(ch.ph==='aim'){const f=Math.min(1,dt*4);ch.rd=lerp(ch.rd,K.dist,f);ch.rx=lerp(ch.rx,K.px,f);
-        if(!K.chuSaid){K.chuSaid=1;K.say={t:'Moisés: ¡El chupacabras! ¡Quítate del círculo rojo!',life:2}}
-        if(ch.t<=0){ch.ph='lock';ch.t=K.hintT>0?1:.7;tone(660,.08,'square',.05)}}
-      else if(ch.ph==='lock'){if(ch.t<=0){ch.ph='fire';ch.t=.35;ch.fire=.35;tone(180,.3,'sawtooth',.1,0,60);K.burns.push({d:ch.rd,x:ch.rx,t:1.6});
-          if(K.slide<=0&&near(ch.rd,ch.rx,7,13)){K.hL=(K.hL||0)+1;ouch(pick(['¡Ay, el láser!','¡Me quemó el chupacabras!','¡Uy, me dio!']));K.slide=.55;G.shake=.6}}}
-      else if(ch.ph==='fire'){if(ch.t<=0){ch.shots--;if(ch.shots>0){ch.ph='aim';ch.t=K.hintT>0?1.2:.8}else{ch.ph='hide';ch.t=.5}}}
-      else{ch.rise=Math.max(0,ch.rise-dt*3);if(ch.t<=0){K.chu=null;K.chuT=rnd(4,7)*(K.hintT>0?1.4:1)}}}
+    else{const ch=K.chu;ch.t-=dt;
+      if(ch.ph==='eyes'){ch.wd=Math.max(ch.wd,K.dist+58);if(ch.t<=0){ch.ph='run';ch.t=4.2;ch.rd=ch.wd;ch.rx=ch.side*1.15;ch.a=Math.atan2(K.px-ch.rx,K.dist-ch.rd);tone(110,.35,'sawtooth',.1,0,70);
+          if(!K.chuSaid){K.chuSaid=1;K.say={t:'Moisés: ¡El chupacabras! ¡Hágase a un lado!',life:2}}}}
+      else if(ch.ph==='run'){const want=Math.atan2(K.px-ch.rx,K.dist-ch.rd);let da=want-ch.a;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;ch.a+=clamp(da,-.55*dt,.55*dt);
+        const sp=K.hintT>0?18:25;ch.rd+=Math.cos(ch.a)*sp*dt;ch.rx+=Math.sin(ch.a)*sp*dt/WX;ch.rx=clamp(ch.rx,-1.2,1.2);
+        if(K.slide<=0&&near(ch.rd,ch.rx,5,10)){K.hC=(K.hC||0)+1;ouch(pick(['¡AUXILIO! ¡El chupacabras!','¡Nos tumbó el chupacabras!','¡Ay, qué susto!']));K.slide=.7;G.shake=.7;ch.ph='leave';ch.t=1}
+        else if(ch.rd<K.dist-14||ch.t<=0){ch.ph='leave';ch.t=1}}
+      else{if(ch.rd!==undefined){ch.rd-=24*dt;ch.rx+=ch.side*1.4*dt}if(ch.t<=0){K.chu=null;K.chuT=rnd(4,7)*(K.hintT>0?1.4:1)}}}
     if(K.dist>=K.goal){K.say={t:'¡Llegamos! ¡Qué vista tan linda!',life:2};finMG(K,K.hits<=4?'ok':'time',1000)}
   };
   // the test bot: climb, dodge the red circle and the chihuahuas, drift toward food
   K.bot=()=>{K.started=true;let vx=0,vy=-1;const ch=K.chu;
-    if(ch&&ch.ph==='lock'&&Math.abs(ch.rd-K.dist)<10&&Math.abs((ch.rx-K.px)*WX)<18){const away=K.px>=ch.rx?1:-1;if(Math.abs(K.px+away*.4)<.7){vx=away;vy=0}else{vx=0;vy=-1}}
+    if(ch&&ch.ph==='run'&&ch.rd-K.dist<26&&ch.rd-K.dist>-4&&Math.abs((ch.rx-K.px)*WX)<20){const away=K.px>=ch.rx?1:-1;if(Math.abs(K.px+away*.4)<.7){vx=away;vy=0}else{vx=0;vy=-1}}
     for(const c_ of K.chis){if(c_.st==='leave')continue;const dd=Math.hypot(c_.d-K.dist,(c_.x-K.px)*WX);if(c_.st==='lunge'||c_.st==='wind'||dd<26){
       // step out of the dog's path: move at a right angle to where it is running, away from the edge of the stairs
       let pd=-Math.sin(c_.a),pxx=Math.cos(c_.a);if(pxx*K.px>0&&Math.abs(K.px)>.45){pd=-pd;pxx=-pxx}vx=clamp(pxx*1.6,-1,1);vy=clamp(-pd*1.6,-1,1)}}
@@ -2989,34 +2988,23 @@ function Piramide(){
     for(let n=Math.floor(K.dist/11)-6;;n++){const d=n*11-K.dist,y=yAt(d,l);if(y<l.top+1.5)break;if(y>VH+30)continue;const hw=hwAt(y,l),f=clamp(fy(y,l),0,1.4);
       c.fillStyle='rgba(255,255,255,.22)';c.fillRect(cx-hw,y,hw*2,Math.max(1,6*f));c.strokeStyle='rgba(140,110,70,.75)';c.lineWidth=Math.max(.8,2.4*f);c.beginPath();c.moveTo(cx-hw,y);c.lineTo(cx+hw,y);c.stroke()}
     const P2=(d,x)=>{const y=yAt(d-K.dist,l);return{x:cx+x*hwAt(y,l),y,s:scAt(y,l)}};
-    // scorch marks and the red aiming circle lie flat on the steps
-    for(const b of K.burns){const q=P2(b.d,b.x);c.globalAlpha=Math.min(1,b.t)*.6;c.fillStyle='#3b2a20';c.beginPath();c.ellipse(q.x,q.y,16*q.s,5*q.s,0,0,7);c.fill();c.globalAlpha=1}
-    if(K.chu&&(K.chu.ph==='aim'||K.chu.ph==='lock'||K.chu.ph==='fire')){const ch=K.chu,q=P2(ch.rd,ch.rx),lock=ch.ph!=='aim',bl=lock?(Math.sin(G.t*40)>0?1:.45):.75+.25*Math.sin(G.t*10);
-      const rx=13/WX*hwAt(q.y,l),ry=rx*.34;c.save();c.globalAlpha=bl;c.strokeStyle=lock?'#ff1744':'#ff6b6b';c.lineWidth=3;c.beginPath();c.ellipse(q.x,q.y,rx,ry,0,0,7);c.stroke();c.beginPath();c.ellipse(q.x,q.y,rx*.5,ry*.5,0,0,7);c.stroke();
-      c.globalAlpha=bl*.18;c.fillStyle='#ff1744';c.beginPath();c.ellipse(q.x,q.y,rx,ry,0,0,7);c.fill();c.restore();
-      if(lock&&ch.ph==='lock'&&Math.abs(ch.rd-K.dist)<10)outText(c,'¡Muévete!',q.x,q.y+22*q.s+10,Math.max(15,19*q.s),'#ff1744')}
     const things=[];
     for(let n=Math.floor(K.dist/26)-3;;n++){const d=n*26-K.dist,y=yAt(d,l);if(y<l.top+4)break;if(y>VH+60||fy(y,l)<.1)continue;for(const sd of[-1,1]){if(hash(n*3.3+sd)<.5)continue;const s=scAt(y,l);things.push({y,f:()=>maguey(c,cx+sd*(hwAt(y,l)+(22+hash(n+sd)*30)*s/k*k),y,s)})}}
     for(const f of K.food){if(f.got)continue;const q=P2(f.d,f.x);if(q.y<l.top+6||q.y>VH)continue;things.push({y:q.y,f:()=>{c.globalAlpha=.25;dot(c,q.x,q.y,7*q.s,'#000',false);c.globalAlpha=1;drawItem(c,f.k,q.x,q.y-10*q.s,q.s*1.05)}})}
     for(const d_ of K.chis){const q=P2(d_.d,d_.x);if(q.y<l.top||q.y>VH+40)continue;const dir=d_.st==='leave'?d_.side:(Math.sin(d_.a)>=0?1:-1);if(d_.st==='lunge'&&q)q.y+=0;
       things.push({y:q.y+.1,f:()=>{drawChiSide(c,q.x+(d_.st==='wind'?Math.sin(G.t*60)*1.5:0),q.y,q.s*1.05,dir,d_.st==='wind'?0:G.t+d_.ph,d_.st!=='leave');if(d_.st==='lunge'||d_.st==='wind')outText(c,'¡GRRR!',q.x,q.y-36*q.s,Math.max(12,15*q.s),'#ff5252');else if(d_.st==='chase'&&Math.sin(G.t*9+d_.ph*3)>.3)outText(c,'¡Guau!',q.x,q.y-36*q.s,Math.max(10,13*q.s),'#fff');if(d_.bored&&d_.t<1.2)outText(c,'…',q.x,q.y-36*q.s,14,'#fff')}})}
-    if(K.chu){const ch=K.chu,d=ch.wd-K.dist,y=yAt(d,l),s=scAt(y,l)*1.45,x=cx+ch.side*(hwAt(y,l)+30*s);ch.sx=x;ch.sy=y;ch.ss=s;
-      things.push({y,f:()=>{if(ch.rise>0){c.save();c.beginPath();c.rect(x-80*s,y-160*s,160*s,150*s);c.clip();drawChupacabra(c,x,y+lerp(70,8,ch.rise)*s,s*.95,G.t,0);c.restore()}
-        maguey(c,x,y,s*1.25,ch.ph==='rise'?1:0);
-        if(ch.ph==='aim'||ch.ph==='lock'){const g=ch.ph==='lock'?1:.5+.5*Math.sin(G.t*12);for(const e of[-1,1]){c.globalAlpha=.35*g;dot(c,x+e*5*s,y-56*s,9*s,'#ff1744',false);c.globalAlpha=1}}}});}
+    if(K.chu){const ch=K.chu,d=ch.wd-K.dist,y=yAt(d,l),s=scAt(y,l)*1.45,x=cx+ch.side*(hwAt(y,l)+30*s);
+      if(ch.ph==='eyes')things.push({y,f:()=>{maguey(c,x,y,s*1.25,1);const g=.6+.4*Math.sin(G.t*12);for(const e of[-1,1]){c.globalAlpha=.4*g;dot(c,x+e*5*s,y-40*s,8*s,'#ff1744',false);c.globalAlpha=1;dot(c,x+e*5*s,y-40*s,2.6*s,'#ff1744',false)}}});
+      else{things.push({y,f:()=>maguey(c,x,y,s*1.25,0)});const q=P2(ch.rd,ch.rx);if(q.y>l.top&&q.y<VH+60)things.push({y:q.y+.2,f:()=>{drawChupacabra(c,q.x,q.y,q.s*.95,G.t*3,0);if(ch.ph==='run')outText(c,'¡GRAAA!',q.x,q.y-56*q.s,Math.max(13,17*q.s),'#ff1744')}})}}
     const px=cx+K.px*hwAt(l.py,l),py=l.py,stum=K.stun>0||K.slide>0,still=K.mv<.05;
     things.push({y:py,f:()=>{drawBackRunner(c,px+20*k,py-6*k,k*.95,'moises',K.ph+1.6,stum,still?1:0);drawBackRunner(c,px-10*k,py,k,'kath',K.ph,stum,still?1:0)}});
     things.sort((a,b)=>a.y-b.y);for(const t of things)t.f();
-    // the laser beams
-    if(K.chu&&K.chu.fire>0&&K.chu.sx!==undefined){const ch=K.chu,q=P2(ch.rd,ch.rx),a=ch.fire/.35;c.save();c.lineCap='round';
-      for(const e of[-1,1]){const ex=ch.sx+e*5*ch.ss,ey=ch.sy-56*ch.ss;c.strokeStyle=`rgba(255,23,68,${(.35*a).toFixed(3)})`;c.lineWidth=12*ch.ss;c.beginPath();c.moveTo(ex,ey);c.lineTo(q.x+e*4,q.y);c.stroke();c.strokeStyle=`rgba(255,240,240,${a.toFixed(3)})`;c.lineWidth=3;c.stroke()}
-      c.globalAlpha=a;dot(c,q.x,q.y,14*q.s,'#ffe0e0',false);c.restore()}
     drawChurch(c,cx,l.top+2,lerp(.5,.95,p));
     // the finger joystick
     if(K.js.on){c.save();c.globalAlpha=.55;dot(c,K.js.ox,K.js.oy,JR,'rgba(255,255,255,.35)',false);c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(K.js.ox,K.js.oy,JR,0,7);c.stroke();c.globalAlpha=.9;dot(c,K.js.ox+K.js.dx,K.js.oy+K.js.dy,19,'#fff',true,2);c.restore()}
     else if(!K.started&&!K.carry){const hx=cx,hy=l.top+(l.py-l.top)*.45,o=Math.sin(G.t*3)*14;c.globalAlpha=.85;dot(c,hx,hy,JR,'rgba(255,255,255,.3)',false);c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(hx,hy,JR,0,7);c.stroke();dot(c,hx,hy-Math.abs(o),18,'#fff',true,2);c.globalAlpha=1;
       outText(c,'Arrastra el dedo para caminar',cx,hy+JR+26,Math.min(18,VW/22),'#fff')}
-    topPanel(c,`Subiendo la pirámide · ${Math.floor(p*100)}%`,K.chu&&K.chu.ph==='lock'?'¡Quítate del círculo rojo!':`Sustos: ${K.hits} de 4 · arrastra el dedo para caminar`,0,1-p);
+    topPanel(c,`Subiendo la pirámide · ${Math.floor(p*100)}%`,K.chu&&K.chu.ph==='run'?'¡Hágase a un lado!':`Sustos: ${K.hits} de 4 · arrastra el dedo para caminar`,0,1-p);
   };
   K.top=c=>{const l=L();sayTop(c,K,clamp(VW/2+K.px*l.wb,90,VW-90),l.py-l.k*120,15)};
   return K;
@@ -5682,11 +5670,11 @@ const LEVELS={
     {who:'kath',t:'¿¡Una pirámide con iglesia encima!?',fx:'shake',set:{kath:{mode:'shock',expr:'shock'}}},
     {who:'moises',t:'Sí. Pero ojo: dicen que por aquí anda el chupacabras… y los chihuahuas de la zona son bravísimos.',set:{moises:{mode:'stand'},kath:{mode:'stand',expr:'worried'}}},
     {who:'kath',t:'¿El chupacabras? ¡Ay, no! Bueno… subamos rapidito.',set:{kath:{expr:undefined}}},
-    {who:'nar',t:'Arrastra el dedo para caminar: arriba para subir, abajo para retroceder y a los lados para moverte. Esquiva a los chihuahuas, recoge la comida y quítate del círculo rojo antes de que el chupacabras dispare el láser de los ojos.'}
+    {who:'nar',t:'Arrastra el dedo para caminar: arriba para subir, abajo para retroceder y a los lados para moverte. Esquiva a los chihuahuas, recoge la comida y cuando veas ojos rojos en las matas, hazte a un lado: ¡el chupacabras sale corriendo hacia ti!'}
   ]})),
   ()=>go(Piramide()),
   ()=>go(Cut({th:'cholula',cam:0,actors:[{id:'kath',kind:'kath',x:.32,mode:'happy'},{id:'moises',x:.66,face:-1}],lines:[
-    R3({who:'moises',t:'¡Lo logramos! Y sin una sola mordida… bueno, casi.'},{who:'moises',t:'Nos mordieron los chihuahuas y el chupacabras nos echó láser… ¡pero llegamos!'},{who:'moises',t:'Las yucas espantaron al chupacabras. ¡Qué susto!'}),
+    R3({who:'moises',t:'¡Lo logramos! Y sin una sola mordida… bueno, casi.'},{who:'moises',t:'Nos mordieron los chihuahuas y nos tumbó el chupacabras… ¡pero llegamos!'},{who:'moises',t:'Las yucas espantaron al chupacabras. ¡Qué susto!'}),
     {who:'nar',t:'Arriba, el Santuario de Nuestra Señora de los Remedios. Al fondo, el volcán.'},
     {who:'kath',t:'La iglesia, el volcán, el atardecer… y usted. Qué día tan bonito.',set:{kath:{expr:'love',mode:'stand'}}},
     {who:'moises',t:'You are my favorite person.',fx:'hearts'},

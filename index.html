@@ -2973,13 +2973,22 @@ function Piramide(){
           ch.rd+=42*dt;
           ch.crossT=Math.max(0,ch.crossT-dt);
         }else{
-          // After reaching the opposite edge, turn in and pursue the riders.
-          const dd=K.dist-ch.rd,xx=(K.px-ch.rx)*WX,dist=Math.hypot(dd,xx)||1,step=Math.min(sp*dt,dist);
-          ch.rd+=dd/dist*step;ch.rx+=xx/dist*step/WX;
+          // Do not home continuously: give the players a readable warning and a real chance to dodge.
+          ch.ph='wind';ch.t=.7;ch.targetD=K.dist;ch.targetX=K.px;
         }
         ch.rx=clamp(ch.rx,-1.4,1.4);
-        if(ch.crossT<=0&&K.slide<=0&&near(ch.rd,ch.rx,5,10)){K.hC=(K.hC||0)+1;ouch(pick(['¡AUXILIO! ¡El chupacabras!','¡Nos tumbó el chupacabras!','¡Ay, qué susto!']));K.slide=.7;G.shake=.7;ch.ph='leave';ch.t=1}
-        else if(ch.rd<K.dist-14||ch.t<=0){ch.ph='leave';ch.t=1}}
+        if(ch.rd<K.dist-14||ch.t<=0){ch.ph='leave';ch.t=1}}
+      else if(ch.ph==='wind'){
+        // Telegraph the attack, then commit to the players' position at the start of the wind-up.
+        if(ch.t<=0){ch.ph='lunge';ch.t=1.15;const dd=ch.targetD-ch.rd,xx=(ch.targetX-ch.rx)*WX;const a=Math.atan2(xx,dd);ch.lungeD=Math.cos(a);ch.lungeX=Math.sin(a)}
+      }
+      else if(ch.ph==='lunge'){
+        // A slower, fixed-direction lunge can be sidestepped; it cannot correct toward a moving player.
+        const v=K.hintT>0?42:54;ch.rd+=ch.lungeD*v*dt;ch.rx+=ch.lungeX*v*dt/WX;
+        ch.rx=clamp(ch.rx,-1.4,1.4);
+        if(K.slide<=0&&near(ch.rd,ch.rx,3.5,7.5)){K.hC=(K.hC||0)+1;ouch(pick(['¡AUXILIO! ¡El chupacabras!','¡Nos tumbó el chupacabras!','¡Ay, qué susto!']));K.slide=.7;G.shake=.7;ch.ph='leave';ch.t=1}
+        else if(ch.t<=0||Math.hypot(ch.targetD-ch.rd,(ch.targetX-ch.rx)*WX)>24){ch.ph='leave';ch.t=1}
+      }
       else{if(ch.rd!==undefined){ch.rd-=24*dt;ch.rx+=ch.side*1.4*dt}if(ch.t<=0){K.chu=null;K.chuT=rnd(4,7)*(K.hintT>0?1.4:1)}}}
     if(K.dist>=K.goal){K.say={t:'¡Llegamos! ¡Qué vista tan linda!',life:2};finMG(K,K.hits<=4?'ok':'time',1000)}
   };

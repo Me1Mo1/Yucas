@@ -1464,8 +1464,8 @@ function drawBackRunner(c,x,y,sc,who,ph,stum,frz=0){
   for(const k of[-1,1]){const lift=Math.max(0,s*k)*12;poly(c,[k*4,hipY,k*4.5,-4-lift],who==='moises'?8.4:10,legCol);ell(c,k*4.5,-2-lift,5,lift>2?4.6:3.4,shoe,true,1.8);
     if(who!=='moises'){const ty=hipY+13-lift*.35;c.lineCap='butt';c.strokeStyle=C.ink;c.lineWidth=13;c.beginPath();c.moveTo(k*4.2,hipY);c.lineTo(k*4.3,ty);c.stroke();c.strokeStyle=C.den;c.lineWidth=9;c.stroke();c.lineCap='round'}}
   if(who==='moises'){
-    rr(c,-10,hipY-34,20,36,7);c.fillStyle='#FFD23F';c.fill();c.strokeStyle=C.ink;c.lineWidth=2.2;c.stroke();
-    for(const k of[-1,1]){c.save();c.translate(k*10,hipY-30);c.rotate(armA(k));const L=22*armL(k);poly(c,[0,0,0,L],6,'#EDC6A6');dot(c,0,L,3.3,'#EDC6A6',true,1.4);poly(c,[0,-1,0,8.5],9.4,'#FFD23F');c.restore()}
+    rr(c,-11,hipY-34,22,36,7);c.fillStyle='#FFD23F';c.fill();c.strokeStyle=C.ink;c.lineWidth=2.2;c.stroke();
+    for(const k of[-1,1]){c.save();c.translate(k*11,hipY-30);c.rotate(armA(k));const L=22*armL(k);poly(c,[0,0,0,L],6,'#EDC6A6');dot(c,0,L,3.3,'#EDC6A6',true,1.4);poly(c,[0,-1,0,8.5],9.4,'#FFD23F');c.restore()}
     c.fillStyle='#EDC6A6';c.fillRect(-3,hipY-40,6,7);dot(c,0,hipY-48,11,'#EDC6A6',true,2.2);
     // bald under the cap: a little dark stubble low on the back of the head, and the beard showing at the jaw
     c.save();c.beginPath();c.arc(0,hipY-48,10,0,7);c.clip();c.fillStyle='rgba(31,24,20,.22)';c.fillRect(-11,hipY-41.5,22,6);c.restore();
@@ -2961,7 +2961,7 @@ function Piramide(){
     if(!K.chu){if(p>.15&&p<.95)K.chuT-=dt;if(K.chuT<=0){K.chu={wd:K.dist+rnd(48,58),side:Math.random()<.5?-1:1,ph:'eyes',t:K.hintT>0?1.7:1.2};
         if(!K.chuSeen){K.chuSeen=1;K.say={t:'Katherin: Moisés… ¿qué son esos ojos rojos en las matas?',life:2.2}}}}
     else{const ch=K.chu;ch.t-=dt;
-      if(ch.ph==='eyes'){ch.wd=Math.max(ch.wd,K.dist+58);if(ch.t<=0){ch.ph='run';ch.t=6.5;ch.rd=ch.wd;ch.rx=ch.side*1.15;ch.a=Math.atan2(K.px-ch.rx,K.dist-ch.rd);tone(110,.35,'sawtooth',.1,0,70);
+      if(ch.ph==='eyes'){ch.wd=Math.max(ch.wd,K.dist+58);if(ch.t<=0){ch.ph='run';ch.t=6.5;ch.rd=ch.wd;ch.rx=ch.side*.42;ch.a=Math.atan2(K.px-ch.rx,K.dist-ch.rd);tone(110,.35,'sawtooth',.1,0,70);
           if(!K.chuSaid){K.chuSaid=1;K.say={t:'Moisés: ¡El chupacabras! ¡Hágase a un lado!',life:2}}}}
       else if(ch.ph==='run'){const want=Math.atan2(K.px-ch.rx,K.dist-ch.rd);let da=want-ch.a;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;ch.a+=clamp(da,-3.2*dt,3.2*dt);
         const sp=K.hintT>0?72:96;ch.rd+=Math.cos(ch.a)*sp*dt;ch.rx+=Math.sin(ch.a)*sp*dt/WX;ch.rx=clamp(ch.rx,-1.2,1.2);

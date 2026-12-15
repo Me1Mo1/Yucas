@@ -2961,21 +2961,24 @@ function Piramide(){
     if(!K.chu){if(p>.15&&p<.95)K.chuT-=dt;if(K.chuT<=0){K.chu={wd:K.dist+rnd(48,58),side:Math.random()<.5?-1:1,ph:'eyes',t:K.hintT>0?1.7:1.2};
         if(!K.chuSeen){K.chuSeen=1;K.say={t:'Katherin: Moisés… ¿qué son esos ojos rojos en las matas?',life:2.2}}}}
     else{const ch=K.chu;ch.t-=dt;
-      if(ch.ph==='eyes'){ch.wd=Math.max(ch.wd,K.dist+58);if(ch.t<=0){ch.ph='run';ch.t=6.5;ch.rd=ch.wd;ch.rx=ch.side*1.15;ch.crossX=-ch.side*1.3;ch.crossT=1.0;tone(110,.35,'sawtooth',.1,0,70);
+      if(ch.ph==='eyes'){ch.wd=Math.max(ch.wd,K.dist+58);if(ch.t<=0){ch.ph='run';ch.t=6.5;ch.rd=ch.wd;ch.rx=ch.side*1.3;ch.crossX=-ch.side*1.3;ch.crossT=1.8;tone(110,.35,'sawtooth',.1,0,70);
           if(!K.chuSaid){K.chuSaid=1;K.say={t:'Moisés: ¡El chupacabras! ¡Hágase a un lado!',life:2}}}}
       else if(ch.ph==='run'){
         const sp=K.hintT>0?88:112;
         if(ch.crossT>0){
-          // First make a visible, committed dash from one edge of the road to the other.
-          const dx=ch.crossX-ch.rx,step=Math.min(Math.abs(dx),3.0*dt);
-          ch.rx+=Math.sign(dx)*step;ch.rd-=18*dt;ch.crossT-=dt;
+          // Commit to a full-width lateral crossing before attempting to intercept the players.
+          const dx=ch.crossX-ch.rx,step=Math.min(Math.abs(dx),2.8*dt);
+          ch.rx+=Math.sign(dx)*step;
+          // Keep pace with the advancing path so the crossing remains on screen while players walk.
+          ch.rd+=42*dt;
+          ch.crossT=Math.max(0,ch.crossT-dt);
         }else{
-          // Once across the road, pursue the riders directly in road/world coordinates.
+          // After reaching the opposite edge, turn in and pursue the riders.
           const dd=K.dist-ch.rd,xx=(K.px-ch.rx)*WX,dist=Math.hypot(dd,xx)||1,step=Math.min(sp*dt,dist);
           ch.rd+=dd/dist*step;ch.rx+=xx/dist*step/WX;
         }
         ch.rx=clamp(ch.rx,-1.4,1.4);
-        if(K.slide<=0&&near(ch.rd,ch.rx,5,10)){K.hC=(K.hC||0)+1;ouch(pick(['¡AUXILIO! ¡El chupacabras!','¡Nos tumbó el chupacabras!','¡Ay, qué susto!']));K.slide=.7;G.shake=.7;ch.ph='leave';ch.t=1}
+        if(ch.crossT<=0&&K.slide<=0&&near(ch.rd,ch.rx,5,10)){K.hC=(K.hC||0)+1;ouch(pick(['¡AUXILIO! ¡El chupacabras!','¡Nos tumbó el chupacabras!','¡Ay, qué susto!']));K.slide=.7;G.shake=.7;ch.ph='leave';ch.t=1}
         else if(ch.rd<K.dist-14||ch.t<=0){ch.ph='leave';ch.t=1}}
       else{if(ch.rd!==undefined){ch.rd-=24*dt;ch.rx+=ch.side*1.4*dt}if(ch.t<=0){K.chu=null;K.chuT=rnd(4,7)*(K.hintT>0?1.4:1)}}}
     if(K.dist>=K.goal){K.say={t:'¡Llegamos! ¡Qué vista tan linda!',life:2};finMG(K,K.hits<=4?'ok':'time',1000)}

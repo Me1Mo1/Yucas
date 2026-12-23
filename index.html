@@ -186,8 +186,9 @@ body.l4 #help{width:70px;height:70px}body.l4 #help canvas{width:52px;height:52px
  .pairs{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:4px 0}.pairs div{padding:2px 6px!important}.pairs span{font-size:11px}.pairs b{font-size:13px}.title .sub{font-size:13px}.title .note{display:none}}
 
 @media (max-width:340px){#top .row{gap:5px;padding-left:48px}#menu{width:40px}#mute{width:38px}#lvl{font-size:13px;padding:3px 8px}#money{font-size:14px;padding:3px 8px}#route .lab{font-size:10.5px}}
-h1,h2{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
-@media (max-width:340px){h1,h2{font-size:31px}.card{padding:16px 14px}}
+h1,h2{overflow-wrap:break-word}
+.card.fin h1{font-size:28px;line-height:1.1;margin:4px 0}.card.fin p.s{font-size:15px;line-height:1.3;margin:7px 0}.card.fin .stats{margin:8px 0 2px;gap:6px}.card.fin .stats div{padding:5px}.card.fin .stats b{font-size:21px}@media (max-height:690px) and (orientation:portrait){.card.fin .stats{display:none}}
+@media (max-width:340px){h1,h2{font-size:31px;hyphens:auto;-webkit-hyphens:auto}.card{padding:16px 14px}}
 #route .stops.tight .lab{font-size:10px}
 #route .lab.hide{visibility:hidden}
 .rate{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0 2px;flex-wrap:wrap}.rate b{font:400 20px "Lilita One",sans-serif}.rate small{background:var(--y);border:2px solid var(--ink);border-radius:999px;padding:0 8px;font-weight:900;font-size:13px}
@@ -293,7 +294,7 @@ function load(d){
 }
 const fmtM=(v,cur=G.cur)=>cur==='COP'&&v>=1e8?'$ '+(v<1e9?Math.floor(v/1e5)/10:Math.floor(v/1e6)).toLocaleString('es-CO')+' M':(cur==='COP'?'$ ':'US$ ')+Math.floor(v).toLocaleString('es-CO');
 let monT=0;
-function updMoney(b){const m=$('#money'),w0=m.offsetWidth;m.textContent=scene&&scene.isFarm&&Math.abs(G.plata)>=1e7?fmtS(G.plata):fmtM(G.plata);if(m.offsetWidth!==w0&&typeof placeHelp==='function')placeHelp();if(b){m.classList.add('bump');clearTimeout(monT);monT=setTimeout(()=>m.classList.remove('bump'),140)}}
+function updMoney(b){const m=$('#money'),w0=m.offsetWidth;m.textContent=scene&&scene.isFarm&&Math.abs(G.plata)>=1e7?fmtS(G.plata):fmtM(G.plata);if(m.offsetWidth!==w0&&typeof placeHelp==='function'){lvFit();placeHelp()}if(b){m.classList.add('bump');clearTimeout(monT);monT=setTimeout(()=>m.classList.remove('bump'),140)}}
 function addMoney(v){G.plata+=v;G.stats.ganado+=G.cur==='COP'?v/4000:v;updMoney(true)}
 
 // ================= PARTICLES =================
@@ -507,10 +508,17 @@ function toast(msg,dur=3){if(scene&&scene.isMG){scene.note={t:msg,life:dur};retu
   if(!$('#top').hidden&&!$('#route').hidden){showFact(msg,dur);return}const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),dur*1000)}
 function hud(o){
   hideFact();$('#top').hidden=!o.top;$('#route').hidden=!o.route;$('#help').hidden=!o.help;
-  if(o.lvl)$('#lvl').textContent=o.lvl;
+  if(o.lvl)G.lvT=o.lvl;
   $('#help').style.bottom='';$('#help').style.right='';$('#help').style.top='';$('#help').classList.remove('mini','row');
-  updMoney();placeHelp();
+  updMoney();lvFit();placeHelp();
 }
+// the name of the level: the whole thing if it fits; if not, the more useful half
+function lvFit(){const e=$('#lvl');if(!G.lvT||!e||!e.clientWidth)return;const p=G.lvT.split(' · '),q=/^Nivel/.test(p[0])?[p[0]]:p.slice(1).concat(p[0]),r=document.createRange(),
+    fit=(t,z,d)=>{e.textContent=t;e.style.fontSize=z?z+'px':'';e.style.paddingLeft=e.style.paddingRight=d?d+'px':'';r.selectNodeContents(e);const cs=getComputedStyle(e);return r.getBoundingClientRect().width<=e.getBoundingClientRect().width-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-parseFloat(cs.borderLeftWidth)*2+.3};
+  for(const t of[G.lvT,...q])if(fit(t))return;
+  q.sort((a,b)=>a.length-b.length);for(let z=15;z>=12;z--)if(fit(q[0],z,8))return;
+  const w=q[0].split(' ').pop();for(let z=15;z>=10;z--)if(fit(w,z,8))return}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>lvFit());
 const RT={el:null,me:null};
 function setRoute(stops,fr,who){
   const box=$('#route .stops');box.innerHTML='';
@@ -1642,6 +1650,7 @@ function tiles(cam,fac,size,fn){const off=cam*fac,i0=Math.floor(off/size)-1,n=Ma
 function cloud(c,x,y,r){c.beginPath();for(const[a,b,k]of[[0,0,.6],[.55,.1,.5],[-.55,.15,.45],[.1,-.25,.5]]){c.moveTo(x+a*r+k*r,y+b*r);c.arc(x+a*r,y+b*r,k*r,0,6.283)}c.fill()}
 function clouds(c,cam,y,col,n=5){c.fillStyle=col;const span=VW+400;for(let i=0;i<n;i++){const cx=((i*290-cam*.04-G.t*7)%span+span)%span-200,cy=y+hash(i*3.1)*70;cloud(c,cx,cy,28+hash(i)*26)}}
 function sun(c,x,y,r,col,glow){const g=c.createRadialGradient(x,y,r*.3,x,y,r*3);g.addColorStop(0,glow);g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(x-r*3,y-r*3,r*6,r*6);dot(c,x,y,r,col,false)}
+function mist(c,y,h,a){const g=c.createLinearGradient(0,y-h,0,y+h);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,`rgba(255,255,255,${a})`);g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(-20,y-h,VW+40,h*2)}
 function ground(c,cam,g){
   c.fillStyle=g.mid;c.fillRect(-30,GY,VW+60,VH-GY+30);c.fillStyle=g.top;c.fillRect(-30,GY,VW+60,7);c.fillStyle='rgba(0,0,0,.18)';c.fillRect(-30,GY+7,VW+60,3);
   if(g.line){c.fillStyle=g.line;const o=-(cam%56);for(let x=o;x<VW+56;x+=56)c.fillRect(x,GY+10,2.5,(VH-GY)*.38)}
@@ -1661,7 +1670,7 @@ TH.carretera={g:{top:'#7fbf5f',mid:'#5d4b3c',road:'#4b4b55',dash:'#FFD23F',grass
 TH.eje={g:{top:'#9c6b3f',mid:'#b8875a',line:'#a7784d',grass:'#5fa045'},draw(c,cam){
   sky(c,['#69bdf5','#d7f0ff'],GY);clouds(c,cam,GY*.08,'#fff',4);
   ridge(c,cam,.04,GY-130,120,.004,5,'#8fc2a6');
-  c.fillStyle='rgba(255,255,255,.55)';c.fillRect(-20,GY-150,VW+40,40);
+  mist(c,GY-130,46,.5);
   ridge(c,cam,.12,GY-60,100,.005,13,'#5a9e6e');
   // wax palms
   tiles(cam,.3,70,(i,sx)=>{if(hash(i*2.2)<.35)return;const h=150+hash(i)*120,x=sx+hash(i*3)*40,b=GY-20;c.strokeStyle='#d9d2c3';c.lineWidth=3;c.beginPath();c.moveTo(x,b);c.quadraticCurveTo(x+4,b-h/2,x+1,b-h);c.stroke();
@@ -1801,7 +1810,7 @@ TH.boyaca={g:{top:'#6a9e4f',mid:'#5b4a3a',line:'#4f3f30',grass:'#4c8f45'},draw(c
   ridge(c,cam,.05,GY-100,90,.004,91,'#8fae8a');
   c.save();c.beginPath();c.moveTo(-10,VH);for(let x=-10;x<=VW+18;x+=8)c.lineTo(x,ridgeY(x+cam*.12,GY-50,70,.006,93));c.lineTo(VW+20,VH);c.closePath();c.clip();
   tiles(cam,.12,36,(i,sx)=>{for(let k=0;k<6;k++){c.fillStyle=['#7fb86a','#a9c96b','#d9c67a','#5f9e4f','#c6b06a','#8cc96a'][(Math.abs(i)+k)%6];c.fillRect(sx,GY-160+k*22+(i%2)*8,36,22)}});c.restore();
-  c.fillStyle='rgba(255,255,255,.5)';c.fillRect(-20,GY-70,VW+40,26);
+  mist(c,GY-57,34,.45);
   tiles(cam,.4,70,(i,sx)=>{if(hash(i*2.2)>.5){c.strokeStyle='#8d7b68';c.lineWidth=3;c.beginPath();c.moveTo(sx,GY-20);c.lineTo(sx+2,GY-110);c.stroke();dot(c,sx+2,GY-112,12,'#6f8f74',false);dot(c,sx-4,GY-96,9,'#7f9f84',false)}if(hash(i*5.1)>.7)house(c,sx+30,GY-18,24,16,'#fff','#c0392b','#2F5BEA')});
 }};
 TH.baires={g:{top:'#c9c4b8',mid:'#a8a294',line:'#958f80',road:'#3b3b46',dash:'#fff'},draw(c,cam){
@@ -1913,7 +1922,7 @@ TH.barranquilla={g:{top:'#e0c8a0',mid:'#b89a6e',line:'#a88a5e',road:'#55505a',da
   banderines(c,GY-150,cam,['#E8303A','#FFD23F','#2BAE66','#2F5BEA']);
 }};
 TH.selva={g:{top:'#3e6b2a',mid:'#4a3524',line:'#3c2a1c',grass:'#2e5e22'},draw(c,cam){
-  sky(c,['#7fcf8f','#c9efc4'],GY);c.fillStyle='rgba(255,255,255,.35)';c.fillRect(-20,GY*.35,VW+40,30);
+  sky(c,['#7fcf8f','#c9efc4'],GY);{const y=GY*.55,g=c.createLinearGradient(0,y-70,0,y+70);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.38)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(-20,y-70,VW+40,140)}
   ridge(c,cam,.05,GY-110,90,.005,91,'#3f8f56');
   tiles(cam,.15,70,(i,sx)=>{const h=150+hash(i*2.2)*80;c.fillStyle='#4e342e';c.fillRect(sx+30,GY-h,10,h);for(const[a,b,r]of[[0,-h,36],[-24,-h+20,26],[26,-h+18,28]])dot(c,sx+35+a,GY+b,r,pick2(i,['#2e7d32','#33873a','#2a6e2e']),false)});
   tiles(cam,.4,50,(i,sx)=>{if(hash(i*4.1)>.4){c.strokeStyle='#3c7a2a';c.lineWidth=2.4;c.beginPath();c.moveTo(sx,GY-200);c.quadraticCurveTo(sx+8,GY-120,sx-4,GY-60-hash(i)*40);c.stroke();ell(c,sx-4,GY-60-hash(i)*40,4,6,'#4caf50',true,1)}});
@@ -2190,7 +2199,7 @@ function Runner(cfg){
     if(cfg.heat&&!CAT&&!cfg.player&&R.heat>.3)heatFace(c,KH.head,ES,R.heat);
     c.globalAlpha=1;
     if(R.crave){const x=R.px+42,y=R.py-BH-34;dot(c,R.px+14,R.py-BH+2,3,'#fff',true,1.6);dot(c,R.px+22,R.py-BH-8,4.5,'#fff',true,1.8);ell(c,x,y,30,22,'#fff',true,2.4);drawItem(c,R.crave.k,x,y+2,1.1);outText(c,'¡Antojo!',x,y-28,14,'#ff5d8f')}
-    if(R.say)sayBubble(c,R.px+10,R.py-(CAT?BHp+6:BH)-(R.crave?78:10),R.say.t);
+    if(R.say){let y=R.py-(CAT?BHp+6:BH)-(R.crave?78:10),x=R.px+10;const f=$('#fact'),lim=Math.max(G.hudB||0,f.classList.contains('on')?f.getBoundingClientRect().bottom:0)+42;if(y<lim){x+=Math.min(130,(lim-y)*3);y=lim}sayBubble(c,x,y,R.say.t)}
     if(cfg.heat){const x=16,y=G.hudB+46,h=Math.min(110,GY*.3),f=clamp(R.heat,0,1);c.fillStyle=`rgba(255,110,0,${f*.16})`;c.fillRect(-20,-20,VW+40,VH+40);
       rr(c,x,y,16,h,8);c.fillStyle='#fff';c.fill();c.strokeStyle=C.ink;c.lineWidth=2.5;c.stroke();c.fillStyle=f>.7?'#E8303A':f>.4?'#ff9f1a':'#FFD23F';rr(c,x+3,y+3+(h-6)*(1-f),10,(h-6)*f,5);c.fill();dot(c,x+8,y+h+8,11,c.fillStyle,true,2.5);outText(c,'CALOR',x+8,y-10,12,'#fff')}
   };
@@ -2198,6 +2207,8 @@ function Runner(cfg){
 }
 // ---------- CUTSCENE ----------
 // actors: [{id,kind:'kath'|'p'|'dog'|'baby',x,face,mode,expr,prop,pb,sc,y}]
+// a wicker bassinet (called a «moisés» in Spanish)
+function drawMoises(c,x,y,s,baby){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='rgba(20,10,40,.2)';c.beginPath();c.ellipse(0,0,32,5,0,0,7);c.fill();c.beginPath();c.arc(-20,-24,19,Math.PI*.86,Math.PI*1.72);c.lineTo(-20,-24);c.closePath();c.fillStyle='#fff3f7';c.fill();c.strokeStyle=C.ink;c.lineWidth=2;c.stroke();c.restore();baby();c.save();c.translate(x,y);c.scale(s,s);c.beginPath();c.moveTo(-32,-22);c.lineTo(32,-22);c.quadraticCurveTo(30,-3,20,-2);c.lineTo(-20,-2);c.quadraticCurveTo(-30,-3,-32,-22);c.closePath();c.fillStyle='#e0b070';c.fill();c.strokeStyle=C.ink;c.lineWidth=2.2;c.stroke();c.save();c.clip();c.strokeStyle='rgba(120,70,20,.45)';c.lineWidth=1.6;for(let q=-34;q<36;q+=8){c.beginPath();c.moveTo(q,-22);c.lineTo(q+7,0);c.moveTo(q+7,-22);c.lineTo(q,0);c.stroke()}c.restore();rr(c,-34,-26,68,7,3.5);c.fillStyle='#ff8ad8';c.fill();c.strokeStyle=C.ink;c.lineWidth=2;c.stroke();c.restore()}
 function Cut(o){
   const K={canCry:false,i:-1,zoom:null,flash:0,big:null,acts:o.actors.map(a=>Object.assign({},a)),pbAnim:null,extra:o.extra};
   const act=id=>K.acts.find(a=>a.id===id);
@@ -2245,7 +2256,10 @@ function Cut(o){
       if(a.kind==='kath'){drawKath(c,p.x,p.y,{sc:s,face:a.face||1,mode:a.mode||'stand',expr:a.expr||(talk?'talk':undefined),prop:a.prop,pb:a.pb!==undefined?a.pb:G.pb,cry:false,veil:a.veil});if(a.crown)drawCrown(c,p.x+2*s*(a.face||1),p.y-s*92,s*1.3,1)}
       else if(a.kind==='cat'){if(a.mv){const k=s*.95,f=a.face||1;c.save();c.translate(p.x,p.y);c.scale(f,1);drawCatRun(c,0,0,k,G.t*16,a.air,false);if(a.carry)drawItem(c,a.carry,22*k,-16*k,k*.8);c.restore()}
         else{drawCat(c,p.x,p.y,s*.95,a.face||1,a.mode||'sit',talk);if(a.carry)drawItem(c,a.carry,p.x+(a.face||1)*14*s,p.y-16*s,s*.62)}}
-      else if(a.kind==='baby'){drawBabyFull(c,p.x,p.y,s*.8,{})}
+      else if(a.kind==='baby'){if(a.cuna)drawMoises(c,p.x,p.y,s,()=>drawBabyFull(c,p.x,p.y-9*s,s*.66,{shadow:false}));else drawBabyFull(c,p.x,p.y,s*.8,{})}
+      else if(a.kind==='tenaza'){c.save();c.translate(p.x,p.y+(talk?-Math.abs(Math.sin(G.t*14))*5:0));c.scale(s*.62,s*.62);drawFoe(c,{k:'boss',x:0,y:0,a:0,b:1,vx:0,alive:true,hp:1,st:talk?'jump':'walk'});c.restore()}
+      else if(a.kind==='llama'){drawLlama(c,p.x,p.y,s*1.15,a.face||1)}
+      else if(a.kind==='cometa'){p.y=Math.max(p.y,46*s);const w=Math.sin(G.t*1.6)*8*s;c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=1.6;c.beginPath();c.moveTo(p.x+w,p.y);c.lineTo(VW*.7-14*s,GY-62*s);c.stroke();drawKite(c,p.x+w,p.y,1.9*s,.12*Math.sin(G.t*1.6))}
       else if(a.kind==='bed'){drawBed(c,p.x,p.y,s*.95,{kath:a.kath,ouch:a.ouch,happy:a.happy,wave:a.wave})}
       else if(a.kind==='burro'){drawBurro(c,p.x,p.y,s*.9*(a.horse?1.3:1),a.face||1,a.rider,a.horse)}
       else if(a.kind==='cow'){drawCow(c,p.x,p.y,s*.9,a.face||1,{})}
@@ -2392,7 +2406,7 @@ function Tejo(){
     else{mw=l.mw;mx=VW/2-mw/2;by=l.my-4;bh=22;fs=11;panel(c,mx-12,l.my-34,mw+24,64);label(c,tl,VW/2,l.my-18,13,'#4a4060')}
     const seg=(a,b,col)=>{c.fillStyle=col;c.fillRect(mx+mw*a,by,mw*(b-a),bh)};
     seg(0,1,'#d9cdb3');seg(.5-T.zm,.5+T.zm,'#FFD23F');seg(.5-T.zn,.5+T.zn,'#E8303A');c.strokeStyle=C.ink;c.lineWidth=2.5;c.strokeRect(mx,by,mw,bh);
-    label(c,'MECHA',mx+mw*(.5-(T.zm+T.zn)/2),by+bh/2,fs,'#1d1433','center',900);label(c,'MECHA',mx+mw*(.5+(T.zm+T.zn)/2),by+bh/2,fs,'#1d1433','center',900);
+    c.font=`900 ${fs}px Nunito,sans-serif`;if(c.measureText('MECHA').width<mw*(T.zm-T.zn))for(const q of[-1,1])label(c,'MECHA',mx+mw*(.5+q*(T.zm+T.zn)/2),by+bh/2,fs,'#1d1433','center',900);
     const cx=mx+mw*T.p;c.fillStyle=C.ink;c.beginPath();c.moveTo(cx-7,by-7);c.lineTo(cx+7,by-7);c.lineTo(cx,by+2);c.fill();c.fillRect(cx-2,by,4,bh);
   };
   T.top=c=>{if(T.big){c.save();c.translate(VW/2,Math.max(G.hudB+140,VH*.3));c.rotate(-.06);const s=1+clamp(T.big.life-1.2,0,.4);c.scale(s,s);const f='Bangers,"Lilita One",sans-serif';outText(c,T.big.t,0,0,fitText(c,T.big.t,T.big.small?36:Math.min(72,VW/5.5),VW*.86/s,f),T.big.small?'#fff':'#FFD23F',f);c.restore()}
@@ -2833,7 +2847,7 @@ function Slots(){
   };
   M.draw=c=>{
     drawTheme(c,'vegas',400);const sc=charSc(),w=Math.min(290,VW*.82),h=w*.78,x0=VW/2-w/2,y0=Math.max(G.hudB+70,GY-h-40);
-    drawKath(c,VW*.1,GY+8,{sc:sc*.85,mode:M.win?'happy':'stand',expr:M.win?'shock':undefined,cry:false,veil:true});drawPerson(c,VW*.9,GY+8,PEO.moises,{sc:sc*.85,face:-1,mode:M.win?'shock':'stand'});
+    const up_=VW<VH*.95;if(!up_){drawKath(c,VW*.1,GY+8,{sc:sc*.85,mode:M.win?'happy':'stand',expr:M.win?'shock':undefined,cry:false,veil:true});drawPerson(c,VW*.9,GY+8,PEO.moises,{sc:sc*.85,face:-1,mode:M.win?'shock':'stand'});}
     rr(c,x0,y0,w,h,18);c.fillStyle='#c2185b';c.fill();c.strokeStyle=C.ink;c.lineWidth=3;c.stroke();rr(c,x0+10,y0+10,w-20,40,10);c.fillStyle='#1d1433';c.fill();
     for(let k=0;k<12;k++)dot(c,x0+18+k*(w-36)/11,y0+56,3.4,(k+Math.floor(G.t*6))%2?'#FFD23F':'#fff',false);
     outText(c,M.win?'¡BEBÉ-POT!':'JACKPOT',VW/2,y0+30,Math.min(26,w*.09),M.win&&Math.sin(G.t*10)>0?'#ff8ad8':'#FFD23F','Bangers,"Lilita One",sans-serif');
@@ -2847,6 +2861,7 @@ function Slots(){
     label(c,M.state==='idle'?'Toca para jugar':M.win?'¡TRES TETEROS!':'Girando…',VW/2,y0+h-24,16,'#fff','center',900);
     if(M.say)sayBubble(c,VW/2,y0-6,M.say.t,15);
     topPanel(c,`Jugada ${Math.min(M.spins+ (M.state==='idle'?1:0),3)} · Máquina de la suerte`,'¿Qué saldrá?');
+    if(up_){drawKath(c,VW*.2,Math.min(VH-26,GY+sc*104),{sc:sc*.85,mode:M.win?'happy':'stand',expr:M.win?'shock':undefined,cry:false,veil:true});drawPerson(c,VW*.46,Math.min(VH-26,GY+sc*104),PEO.moises,{sc:sc*.85,face:-1,mode:M.win?'shock':'stand'});}
   };
   return M;
 }
@@ -3009,7 +3024,7 @@ function Piramide(){
         if(!K.chuSeen){K.chuSeen=1;K.say={t:'Katherin: Moisés… ¿qué son esos ojos rojos en las matas?',life:2.2}}}}
     else{const ch=K.chu;ch.t-=dt;
       if(ch.ph==='eyes'){ch.wd=Math.max(ch.wd,K.dist+58);if(ch.t<=0){ch.ph='run';ch.t=6.5;ch.rd=ch.wd;ch.rx=ch.side*1.15;ch.enter=.25;ch.a=Math.atan2(K.px-ch.rx,K.dist-ch.rd);tone(110,.35,'sawtooth',.1,0,70);
-          if(!K.chuSaid){K.chuSaid=1;K.say={t:'Moisés: ¡El chupacabras! ¡Hágase a un lado!',life:2}}}}
+          if(!K.chuSaid){K.chuSaid=1;K.say={t:'Moisés: ¡El chupacabras! ¡Hazte a un lado!',life:2}}}}
       else if(ch.ph==='run'){const sp=K.hintT>0?72:96;if(ch.enter>0){ch.enter=Math.max(0,ch.enter-dt);ch.rx=ch.side*lerp(1.15,.42,1-ch.enter/.25);ch.rd-=sp*dt}else{const want=Math.atan2(K.px-ch.rx,K.dist-ch.rd);let da=want-ch.a;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;ch.a+=clamp(da,-3.2*dt,3.2*dt);ch.rd+=Math.cos(ch.a)*sp*dt;ch.rx+=Math.sin(ch.a)*sp*dt/WX;ch.rx=clamp(ch.rx,-1.2,1.2)}
         if(K.slide<=0&&near(ch.rd,ch.rx,5,10)){K.hC=(K.hC||0)+1;ouch(pick(['¡AUXILIO! ¡El chupacabras!','¡Nos tumbó el chupacabras!','¡Ay, qué susto!']));K.slide=.7;G.shake=.7;ch.ph='leave';ch.t=1}
         else if(ch.rd<K.dist-14||ch.t<=0){ch.ph='leave';ch.t=1}}
@@ -3226,7 +3241,7 @@ function Maicena(){
     for(const h of M.holes){if(h.t<0)continue;if(h.hit>0){h.hit-=dt;if(h.hit<=0)h.t=-1;continue}h.t+=dt*(M.hintT>0?.4:1);if(h.t>1.5){h.t=-1;M.splat=1.2;M.hitBy++;SFX.splash();M.say={t:pick(['¡Me echaron maicena!','¡Quedé blanquita!','¡Ay, mis ojos!']),life:1.2}}}};
   M.draw=c=>{
     const P=lay();sky(c,['#ffb347','#ffe08a'],GY);banderines(c,PANB()+12,G.t*20,['#E8303A','#FFD23F','#2BAE66','#2F5BEA']);
-    c.fillStyle='#ff9f1a';c.fillRect(-20,PANB()+24,VW+40,(P[3][1]-PANB())*.95);c.fillStyle='#2BAE66';c.fillRect(-20,P[3][1]-20,VW+40,GY-P[3][1]+20);
+    ground(c,0,{top:'#ffe08a',mid:'#d9a653',line:'#c08c3c'});c.fillStyle='#ff9f1a';c.fillRect(-20,PANB()+24,VW+40,(P[3][1]-PANB())*.95);c.fillStyle='#2BAE66';c.fillRect(-20,P[3][1]-20,VW+40,GY-P[3][1]+20);
     M.holes.forEach((h,i)=>{const[x,y,s]=P[i];rr(c,x-46*s,y-40*s,92*s,66*s,10*s);c.fillStyle='#5d4037';c.fill();c.strokeStyle=C.ink;c.lineWidth=2;c.stroke();
       if(h.t>=0){const up=h.hit>0?1:clamp(h.t*5,0,1);c.save();c.beginPath();c.rect(x-46*s,y-60*s,92*s,86*s);c.clip();drawCarnaval(c,x,y+(1-up)*60*s,s*1.25,h.type,G.t);
         if(h.hit>0){c.globalAlpha=.85;dot(c,x,y-4*s,22*s,'#fff',false);c.globalAlpha=1}c.restore();
@@ -3524,7 +3539,7 @@ function Mercado(){
     {const d=M.mt-M.mx,st=clamp(d,-260*dt,260*dt);M.mx+=st;if(Math.abs(st)>.2)M.ph+=Math.abs(st)*.09}
     for(const f of M.fly){f.t+=dt;if(f.t>=f.d&&!f.in){f.in=true;M.cart.push(f.k);SFX.pop();if(f.k==='quesito'||f.k==='leche')M.cat=1}}M.fly=M.fly.filter(f=>!f.in);
     if(M.done||G.cry)return;M.time-=dt;if(M.time<=0){finMG(M,'time');return}
-    M.rT-=dt;if(M.rT<=0){M.rT=rnd(6,9);M.knock=1.6;M.say={t:pick(['“¡Pida por la app, mono!”','“¡Nosotros se lo llevamos!”','“¡Mono, ese queso está más barato en la app!”']),life:1.8,who:'r'};tone(300,.06,'square',.05)}};
+    M.rT-=dt;if(M.rT<=0){M.rT=rnd(6,9);M.knock=1.6;M.say={t:pick(['“¡Pida por la app, míster!”','“¡Nosotros se lo llevamos!”','“¡Míster, ese queso está más barato en la app!”']),life:1.8,who:'r'};tone(300,.06,'square',.05)}};
   M.draw=c=>{
     const l=lay(),k=sc(),w=wide();
     // the store: pale wall, green stripe, an aisle sign
@@ -3534,14 +3549,15 @@ function Mercado(){
     const gx=l.ox-10,gw=l.cols*l.cw+20,gy=l.top-16,gh=l.rows*l.ch+20;
     c.fillStyle='#e6eaf1';rr(c,gx,gy,gw,gh,6);c.fill();c.strokeStyle=C.ink;c.lineWidth=2.2;c.stroke();
     c.fillStyle='#d3d9e3';for(let r=0;r<l.rows;r++)c.fillRect(gx+4,l.top+r*l.ch+4,gw-8,l.ch-14);
-    {const sw=Math.min(gw*.62,230),sx=gx+gw/2-sw/2,sy=gy-14;rr(c,sx,sy-6,sw,20,6);c.fillStyle='#2F5BEA';c.fill();c.strokeStyle=C.ink;c.lineWidth=2;c.stroke();label(c,'Pasillo 3 · Mercado',sx+sw/2,sy+4,12,'#fff','center',900)}
+    {const sw=Math.min(gw*(M.LST.length>LISTA.length?.96:.62),M.LST.length>LISTA.length?360:230),sx=gx+gw/2-sw/2,sy=gy-14;rr(c,sx,sy-6,sw,20,6);c.fillStyle='#2F5BEA';c.fill();c.strokeStyle=C.ink;c.lineWidth=2;c.stroke();{const more=LST.filter(k_=>!M.cells.find(c_=>c_.k===k_).got).map(k_=>PROD[k_][0]);const tx=more.length>5?'… '+more.slice(4).join(', '):'Pasillo 3 · Mercado';let z=12;c.font=`900 ${z}px Nunito,sans-serif`;const mw=c.measureText(tx).width;if(mw>sw-12)z*=(sw-12)/mw;label(c,tx,sx+sw/2,sy+4,z,'#fff','center',900)}}
     for(let r=0;r<l.rows;r++){const y=l.top+(r+1)*l.ch-8;c.fillStyle='#9aa3b5';c.fillRect(gx+2,y,gw-4,4);c.fillStyle='#c4cad6';c.fillRect(gx+2,y+4,gw-4,6);c.strokeStyle=C.ink;c.lineWidth=1.4;c.strokeRect(gx+2,y,gw-4,10)}
-    M.cells.forEach((cell,i)=>{const[x,y]=at(i,l),s=Math.min(l.cw,l.ch)/48,shelf=l.top+(Math.floor(i/l.cols)+1)*l.ch-8;
+    const tags=[];M.cells.forEach((cell,i)=>{const[x,y]=at(i,l),s=Math.min(l.cw,l.ch)/48,shelf=l.top+(Math.floor(i/l.cols)+1)*l.ch-8;
       // price tag on the shelf edge
-      rr(c,x-l.cw*.38,shelf+1,l.cw*.76,9,2);c.fillStyle='#FFD23F';c.fill();c.strokeStyle=C.ink;c.lineWidth=1;c.stroke();label(c,PROD[cell.k][0],x,shelf+6,Math.max(8,8.5*s),'#1d1433','center',900);
+      const th=clamp(7.5*s,11,16),tn=PROD[cell.k][0];let tz=th*.78;c.font=`900 ${tz}px Nunito,sans-serif`;const tm=c.measureText(tn).width;if(tm>l.cw*.8)tz*=l.cw*.8/tm;const ty=shelf+5-th/2;tags.push([x,ty,th,tz,tn]);
       if(cell.got)return;
       if(M.hinted&&LST.includes(cell.k)){c.globalAlpha=.4+.3*Math.sin(G.t*8);dot(c,x,shelf-16*s,20*s,'#FFD23F',false);c.globalAlpha=1}
-      drawProd(c,cell.k,x,shelf-14*s,s)});
+      drawProd(c,cell.k,x,shelf-16*s,s*.94)});
+    for(const[x,ty,th,tz,tn]of tags){rr(c,x-l.cw*.43,ty,l.cw*.86,th,3);c.fillStyle='#FFD23F';c.fill();c.strokeStyle=C.ink;c.lineWidth=1.2;c.stroke();label(c,tn,x,ty+th/2+.5,tz,'#1d1433','center',900)}
     // the door, with the Rappi guy shouting through it
     const dw=w?60:50;rr(c,4,GY-118*k,dw,118*k,4);c.fillStyle='rgba(160,215,255,.7)';c.fill();c.strokeStyle='#5f6b7a';c.lineWidth=3;c.stroke();
     drawPerson(c,4+dw/2+(M.knock>0?Math.sin(G.t*30)*2:0),GY,PEO.rappi,{sc:k*.9,mode:M.knock>0?'point':'stand',talk:M.say&&M.say.who==='r'});
@@ -3554,7 +3570,7 @@ function Mercado(){
     // products dropping into the cart
     for(const fl of M.fly){const u=Math.min(1,fl.t/fl.d),ex=M.mx+f*(26+30)*k,ey=GY-46*k,x=lerp(fl.x,ex,u),y=lerp(fl.y,ey,u)-Math.sin(u*Math.PI)*30;drawProd(c,fl.k,x,y,Math.min(l.cw,l.ch)/48*lerp(1,.45,u))}
     const left=LST.filter(k_=>!M.cells.find(c_=>c_.k===k_).got).map(k_=>PROD[k_][0]);
-    topPanel(c,`Lista de Katherin: ${M.got} / ${LST.length}`,left.length?'Falta: '+left.join(', '):'¡Todo listo!',0,M.time/M.T0);
+    topPanel(c,`Lista de Katherin: ${M.got} / ${LST.length}`,left.length>5?'Falta: '+left.slice(0,4).join(', ')+'…':left.length?'Falta: '+left.join(', '):'¡Todo listo!',0,M.time/M.T0);
   };
   M.top=c=>{if(!M.say)return;sayTop(c,M,M.say.who==='r'?60:M.mx,GY-charSc()*104,14)};
   return M;
@@ -4327,7 +4343,7 @@ function Penales(){
     if(P.phase==='x'||P.phase==='y'){const m=tgt();c.strokeStyle='#E8303A';c.lineWidth=3;c.beginPath();c.arc(m.x,P.phase==='x'?g.gb-g.gh*.45:m.y,11,0,7);c.moveTo(m.x-16,P.phase==='x'?g.gb-g.gh*.45:m.y);c.lineTo(m.x+16,P.phase==='x'?g.gb-g.gh*.45:m.y);c.stroke();
       if(P.phase==='y'){c.strokeStyle='rgba(232,48,58,.5)';c.setLineDash([4,4]);c.beginPath();c.moveTo(m.x,g.gb);c.lineTo(m.x,g.gb-g.gh*1.2);c.stroke();c.setLineDash([])}}
     if(P.msg){const a=Math.min(1,P.msg.life*3),sc=1+.25*Math.max(0,P.msg.life-1);c.globalAlpha=a;outText(c,P.msg.t,VW/2,g.gb+48,Math.round(28*sc),P.msg.col);c.globalAlpha=1}
-    for(let i=0;i<5;i++){const x=VW/2-48+i*24,y=g.gb+16;const r=P.res[i];dot(c,x,y,8,r===undefined?'rgba(255,255,255,.4)':r?'#2BAE66':'#E8303A',true,1.6)}
+    for(let i=0;i<P.shots;i++){const x=VW/2+(i-(P.shots-1)/2)*24,y=g.gb+16;const r=P.res[i];dot(c,x,y,8,r===undefined?'rgba(255,255,255,.4)':r?'#2BAE66':'#E8303A',true,1.6)}
     const sub=P.phase==='x'?'Toca para escoger el lado':P.phase==='y'?'Toca para escoger la altura':'';
     topPanel(c,`Penal ${Math.min(P.shot+1,P.shots)} de ${P.shots} · Goles: ${P.goals}`,sub||`¡Mete ${P.need} de ${P.shots}!`,P.shot/P.shots);
   };
@@ -4473,7 +4489,7 @@ function Pisingos(){
     topPanel(c,`Pisingos espantados: ${P.hits} de ${P.total}`,P.started?'Toca un pisingo para tirarle una yuca':'Toca la pantalla para empezar',P.tally.filter(v=>v!==null).length/P.total,P.wave>=0&&P.pause<=0?clamp(1-P.waveT/P.stay,0,1):undefined);
     // yucas left and the tally of pisingos
     const y=PANB()+20;label(c,'Yucas',22,y,12,'#1d1433','left',900);for(let i=0;i<Math.max(P.yucas,0);i++){c.save();c.translate(72+i*20,y);c.rotate(-.5);drawItem(c,'yuca',0,0,.55);c.restore()}
-    for(let i=0;i<P.total;i++){const v=P.tally[i],x=VW-22-(P.total-1-i)*17;dot(c,x,y,6.5,v===true?'#a0522d':v===false?'#bdbdbd':'#fff',true,1.4);if(v===false){c.strokeStyle='#E8303A';c.lineWidth=1.6;c.beginPath();c.moveTo(x-3,y-3);c.lineTo(x+3,y+3);c.moveTo(x+3,y-3);c.lineTo(x-3,y+3);c.stroke()}}
+    for(let i=0;i<P.total;i++){const v=P.tally[i],gp=Math.min(17,(VW-152)/P.total),x=VW-20-(P.total-1-i)*gp,rd=Math.min(6.5,gp*.42);dot(c,x,y,rd,v===true?'#a0522d':v===false?'#bdbdbd':'#fff',true,1.4);if(v===false){c.strokeStyle='#E8303A';c.lineWidth=1.6;c.beginPath();c.moveTo(x-3,y-3);c.lineTo(x+3,y+3);c.moveTo(x+3,y-3);c.lineTo(x-3,y+3);c.stroke()}}
   };
   P.top=c=>sayTop(c,P,kx(),GY-charSc()*110,15);
   return P;
@@ -4555,7 +4571,7 @@ function Chiguiro(){
       if(m.hitT>0)for(let i=0;i<3;i++){const a=G.t*6+i*2.1;drawStar5(c,m.x+Math.cos(a)*L.gap*.3,m.y-L.gap*.75+Math.sin(a)*L.gap*.08,L.gap*.06,'#FFD23F')}}
     const prog=m?Math.min(1,(m.k+(m.climb?(fy(m.climb.from,m.x)-m.y)/(fy(m.climb.from,m.x)-fy(m.climb.to,m.x)+.01):0))/L.NF):0;
     topPanel(c,K.hammer>0?`¡Yuca gigante! ${Math.ceil(K.hammer)} s`:'Rescata a la princesa Katherin',`Llantas saltadas: ${K.jumped}${K.smashed?` · rotas: ${K.smashed}`:''}`,prog,K.time/DUR);
-    if(K.ksay)sayBubble(c,kxp,L.plat.y()-ks*120,K.ksay.t,12);
+    if(K.ksay){const by=L.plat.y()-ks*120,lo=PANB()+34;sayBubble(c,kxp+(by<lo?ks*30+62:0),Math.max(by,lo),by<lo&&VW<460?'¡Auxilio!':K.ksay.t,12)}
   };
   K.top=c=>{if(K.say&&K.m){const L=Lc();sayBubble(c,clamp(K.m.x,80,VW-80),K.m.y-L.gap*.95,K.say.t,13)}};
   K._win=()=>{const L=Lc();K.m.k=L.NF;K.m.x=L.mid;K.m.y=fy(L.NF,L.mid);K.win=true;finMG(K,'ok',600)};
@@ -5638,11 +5654,11 @@ function Zancudos(){
 }
 
 // =====================================================================================================
-// SHANTY CRUZA LA CARACAS — Bogotá traffic (in the style of the classic road-crossing arcades).
+// SHANTY CRUZA LA AVENIDA CALI — Bogotá traffic (in the style of the classic road-crossing arcades).
 // Moisés waits on the other side with an empanada. ▲ hop forward, ◀ ▶ sideways, ▼ back.
 // =====================================================================================================
 function Cruce(){
-  const Z=apadBase(null,'Bogotá · La Caracas','funk');Z.dpad=true;Z.apad=[{k:'D',t:'▼',n:'Atrás',c:'#fff'},{k:'U',t:'▲',n:'Saltar',c:'#FFD23F'}];
+  const Z=apadBase(null,'Bogotá · Avenida Cali','funk');Z.dpad=true;Z.apad=[{k:'D',t:'▼',n:'Atrás',c:'#fff'},{k:'U',t:'▲',n:'Saltar',c:'#FFD23F'}];
   const NEED=[2,3,4][DF()],MAXS=[5,5,6][DF()],SPD=[.72,.9,1.05][DF()];
   // lanes from the bottom: 0 sidewalk, 1-3 cars, 4 median, 5 bicis, 6-7 TransMilenio, 8 motos, 9 sidewalk with Moisés
   const LANES=[{k:'safe'},{k:'car',d:1,sp:70},{k:'car',d:-1,sp:95},{k:'car',d:1,sp:120},{k:'safe',med:true},{k:'bici',d:-1,sp:150},{k:'tm',d:1,sp:85},{k:'tm',d:-1,sp:100},{k:'moto',d:1,sp:165},{k:'safe',top:true}];
@@ -5651,7 +5667,7 @@ function Cruce(){
   Z.L=L;
   const fish=()=>{Z.fish=[];for(const r of shuffle([1,2,3,4,5,6,7,8]).slice(0,3))Z.fish.push({r,c:ri(3,7)})};
   const fill=()=>{fish();Z.veh=[];LANES.forEach((ln,i)=>{if(ln.k==='safe')return;const len=ln.k==='tm'?3.2:ln.k==='car'?1.5:1;let x=rnd(0,2);while(x<11){Z.veh.push({lane:i,x,len,col:pick(['#E8303A','#2F5BEA','#FFD23F','#2BAE66','#ff7a1a','#B04CC9','#eee'])});x+=len+rnd(ln.k==='tm'?4:3.2,ln.k==='tm'?6.4:5.6)/[1,1.1,1.22][DF()]}})};
-  Z.onEnter=()=>{fill();Z.say={t:'Moisés: ¡Shanty, venga! ¡Tengo una empanada! Pero cuidado con la Caracas…',life:2.6}};
+  Z.onEnter=()=>{fill();Z.say={t:'Moisés: ¡Shanty, venga! ¡Tengo una empanada! Pero cuidado con la Avenida Cali…',life:2.6}};
   Z.hintText='Por un rato los carros van más despacio.';
   Z.onEnd=()=>{Z.say={t:'Katherin: ¡Pare todo! Señores, ¡yucas para todos si dejan pasar a mi gata!',life:2.4};Z.veh=[];finMG(Z,'cry',1800)};
   const hop=(dr,dc)=>{if(Z.done||G.cry||Z.hop>0||Z.inv>0)return;const r=clamp(Z.row+dr,0,LANES.length-1),cc=clamp(Z.col+dc,0,10);if(r===Z.row&&cc===Z.col)return;Z.from=[Z.row,Z.col];Z.row=r;Z.col=cc;Z.hop=.14;tone(620,.04,'square',.04,0,900)};
@@ -6161,9 +6177,9 @@ function Gancho(){
     c.save();c.translate(cx,cy);c.scale(ps/1.3,ps/1.3);for(const[w,k]of[[8,C.ink],[4.6,'#dfe4f0']]){c.strokeStyle=k;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';for(const sd of[-1,1]){c.beginPath();c.moveTo(0,-6);c.lineTo(sd*(9+open*10),7);c.lineTo(sd*(4+open*7),21);c.stroke()}}dot(c,0,-9,9,'#ffd23f',true,2.2);dot(c,-2.5,-11.5,2.4,'#fff',false);c.restore();
     if(Z.st==='move'){c.setLineDash([5,7]);c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=2;c.beginPath();c.moveTo(cx,cy+26);c.lineTo(cx,l.floor-40);c.stroke();c.setLineDash([])}
     // Katherin and Moisés watching
-    {const k=Math.min(.9,l.w/400);drawKath(c,l.x0-2,GY+8,{sc:k,mode:Z.st==='carry'&&Z.held?'happy':'stand',cry:false});drawPerson(c,l.x0+l.w+2,GY+8,PEO.moises,{sc:k,face:-1,mode:'point'})}
+    {const up_=VW<VH*.95,k=up_?Math.min(.95,(VH-l.bot)/125):Math.min(.9,l.w/400),fy=up_?VH-18:GY+8;drawKath(c,up_?VW*.2:l.x0-2,fy,{sc:k,mode:Z.st==='carry'&&Z.held?'happy':'stand',cry:false});drawPerson(c,up_?VW*.46:l.x0+l.w+2,fy,PEO.moises,{sc:k,face:-1,mode:up_?'cheer':'point'})}
     topPanel(c,`Peluches: ${Z.got} de ${NEED} · Monedas: ${Z.tries}`,Z.st==='move'?'Toca para bajar la garra':'…');
-    if(Z.st==='move'&&Z.got===0&&Z.tries===TRIES)outText(c,'Toca cuando la garra esté encima de un peluche',VW/2,l.floor+30>GY?l.floor-80:l.floor+30,Math.min(15,VW/26),'#fff')};
+    if(Z.st==='move'&&Z.got===0&&Z.tries===TRIES)outText(c,'Toca cuando la garra esté encima de un peluche',VW/2,l.top+(l.floor-l.top)*.36,Math.min(15,VW/26,l.w/21),'#fff')};
   Z.top=c=>{sayTop(c,Z,VW/2,L().top+90,14)};
   Z.bot=()=>{if(Z.st!=='move')return;if(Z.prizes.some(p=>Math.abs(p.u-Z.cx)<.012))Z.down()};
   Z._win=()=>{Z.got=NEED;Z.st='back';Z.cx=.5};
@@ -6543,7 +6559,7 @@ function PinballF(){
   const slg=[[[13,91],[13,105],[24,114]],[[80,91],[80,105],[69,114]]];slg.forEach(q=>walls.push([...q[0],...q[1]],[...q[1],...q[2]]));
   const ROLL=[[23,29],[38.5,23],[54.5,23],[70,29]];
   const newBall=()=>{Z.b={x:93.5,y:144,vx:0,vy:0,lane:true};Z.trail=[];Z.save=0};
-  Z.onEnter=()=>{newBall();Z.say={t:'Moisés: Toque la pantalla para lanzar la bola. ¡Yo le hago barra!',life:2.6}};
+  Z.onEnter=()=>{newBall();Z.say={t:'Moisés: Toca la pantalla para lanzar la bola. ¡Yo te hago barra!',life:2.6}};
   Z.hintText='Por un rato hay una arepa que tapa el hueco del centro.';Z.hintDur=25;
   Z.onEnd=()=>{Z.b=null;Z.say={t:'El señor de la máquina: Por esas yucas le doy el premio mayor.',life:2.2};finMG(Z,'cry',1700)};
   const pts=(n,x,y)=>{Z.sc+=n*Z.mult;addMoney(n);const l=L();if(x!==undefined)floatTxt(l.X(x),l.Y(y)-10,'+'+n*Z.mult,'#FFD23F',15);if(Z.sc>=GOAL&&!Z.done){SFX.cash();Z.say={t:'Katherin: ¡Me gané el premio de la feria!',life:2.2};finMG(Z,'ok',1700)}};
@@ -6606,13 +6622,13 @@ function CuatroLinea(){
   const nega=(g,p,d,al,be)=>{const o=3-p;if(won(g,o))return -10000-d;if(d===0)return p===2?score(g):-score(g);let best=-1e9,any=false;for(const x of ORD){const y=row(g,x);if(y<0)continue;any=true;g[y*W+x]=p;const v=-nega(g,o,d-1,-be,-al);g[y*W+x]=0;if(v>best)best=v;if(v>al)al=v;if(al>=be)break}return any?best:0};
   const bestMove=(p,d,slip)=>{const g=Z.g.slice(),free=ORD.filter(x=>row(g,x)>=0);if(Math.random()<slip)return pick(free);let b=free[0],bs=-1e9;for(const x of free){const y=row(g,x);g[y*W+x]=p;const v=-nega(g,3-p,d-1,-1e9,1e9)+Math.random()*.5;g[y*W+x]=0;if(v>bs){bs=v;b=x}}return b};Z.bestMove=bestMove;
   const start=()=>{Z.g=Array(W*H).fill(0);Z.line=null;Z.turn=Z.rd%2?2:1;Z.rd++;Z.drop=null;Z.think=Z.turn===2?1:0;Z.hint=null};
-  Z.enter=(()=>{const e=Z.enter;return()=>{e();start();Z.say={t:'Moisés: A esto sí no me gana. Yo juego con arepas.',life:2.4}}})();
+  Z.enter=(()=>{const e=Z.enter;return()=>{e();start();Z.say={t:'Moisés: A esto sí no me ganas. Yo juego con arepas.',life:2.4}}})();
   Z.hintText='Te muestro la mejor columna para jugar.';Z.hintDur=25;Z.onHint=()=>{if(Z.turn===1&&!Z.drop&&Z.pause<=0)Z.hint=bestMove(1,5,0)};
-  Z.onEnd=()=>{Z.say={t:'Moisés: ¿Me está comprando con yucas? Bueno… usted ganó.',life:2.2};finMG(Z,'cry',1600)};
+  Z.onEnd=()=>{Z.say={t:'Moisés: ¿Me estás comprando con yucas? Bueno… tú ganas.',life:2.2};finMG(Z,'cry',1600)};
   const L=()=>{const a=areaOf(Z,false),ch=a.land?0:Math.min(130,a.h*.24),t=Math.min(a.w/W,(a.h-ch)/(H+.95),66),bw=t*W,bh=t*H,fr=Math.max(0,a.h-ch-bh-t*.95);return{a,t,ch,x0:a.cx-bw/2,y0:a.top+t*.95+fr*.4}};Z.L=L;
   const put=x=>{const y=row(Z.g,x);if(y<0||Z.drop)return false;Z.drop={x,y,p:Z.turn,fy:-1,v:0};Z.hint=null;return true};
   const settle=()=>{const d=Z.drop;Z.g[d.y*W+d.x]=d.p;Z.drop=null;tone(240,.07,'triangle',.12,0,150);const w=won(Z.g,d.p);
-    if(w){Z.line=w;Z.pause=1.7;if(d.p===1){Z.kw++;addMoney(6000);SFX.fan();{const l=L();for(const i of w)burst(l.x0+(i%W+.5)*l.t,l.y0+(Math.floor(i/W)+.5)*l.t,['#FFD23F','#fff','#ff8ad8'],10,170,'star')}Z.say={t:pick(['Katherin: ¡Cuatro en línea! ¡Tome pa’ que lleve!','Katherin: ¡Cuatro yucas juntas! ¿Otra?']),life:1.7}}else{Z.mw++;SFX.bump();Z.say={t:pick(['Moisés: ¡Cuatro arepas! Yo le dije…','Moisés: Eso, papá. ¿Quiere la revancha?']),life:1.7}}
+    if(w){Z.line=w;Z.pause=1.7;if(d.p===1){Z.kw++;addMoney(6000);SFX.fan();{const l=L();for(const i of w)burst(l.x0+(i%W+.5)*l.t,l.y0+(Math.floor(i/W)+.5)*l.t,['#FFD23F','#fff','#ff8ad8'],10,170,'star')}Z.say={t:pick(['Katherin: ¡Cuatro en línea! ¡Tome pa’ que lleve!','Katherin: ¡Cuatro yucas juntas! ¿Otra?']),life:1.7}}else{Z.mw++;SFX.bump();Z.say={t:pick(['Moisés: ¡Cuatro arepas! Te lo dije…','Moisés: Eso, papá. ¿Quieres la revancha?']),life:1.7}}
       if(Z.kw>=NEED){Z.pause=0;Z.say.t='Katherin: ¡Gané! El perdedor paga los helados.';Z.say.life=2.2;finMG(Z,'ok',2000)}else if(Z.mw>=NEED){Z.pause=0;Z.say.t='Moisés: ¡Campeón del parque! Pero yo invito los helados.';Z.say.life=2.2;finMG(Z,'time',2000)}return}
     if(Z.g.every(v=>v)){Z.pause=1.5;Z.say={t:'¡Empate! Se llenó el tablero. Otra vez.',life:1.5};return}
     Z.turn=3-d.p;if(Z.turn===2)Z.think=[.7,.75,.8][DF()];else if(Z.hintT>0)Z.hint=bestMove(1,5,0)};
@@ -7675,7 +7691,7 @@ function Tycoon(){
   return T;
 }
 function finaleCard(first){
-  ov(`<div class="card"><div class="k">FIN de la historia</div><h1>¡Y vivieron felices para siempre!</h1>
+  ov(`<div class="card fin"><div class="k">FIN de la historia</div><h1>¡Y vivieron felices para siempre!</h1>
     <p class="s">Todo empezó con un sushi en Bogotá. Después vinieron las arepas, los apagones, el café, México, Armero, la cama con ruedas, Los Ángeles, el tejo, Argentina, Perú, Zipaquirá y Las Vegas. Hoy Katherin, Moisés, ${esc(G.babyName||'el bebé')} y Shanty viven en su finca. Le pusieron <b>Las Yucas</b>, y Katherin dice que no sabe por qué.</p>
     <p class="s">Ahora empieza el negocio de la finca: vacas, cultivos, una cocina, tierras nuevas y ventas al Éxito. Es para siempre… a menos que la finca se quiebre. Y ya pueden irse de paseo por Colombia.</p>
     <div class="stats"><div><b>${G.stats.lloradas}</b><span>Veces que tuvo yucas</span></div><div><b>${G.stats.comida}</b><span>Comidas atrapadas</span></div><div><b>${G.stats.arepas}</b><span>Arepas rellenas</span></div><div><b>${fmtM(G.plata)}</b><span>Plata para la finca</span></div></div>
@@ -7699,10 +7715,10 @@ function Translator(th,country,pairs){
 }
 function NamePanel(){
   const set=n=>{G.babyName=n.slice(0,24);save();ovHide();nextStep()};
-  return Panel('vegas',`<div class="card"><h2>¿Qué nombre le ponemos?</h2><p class="s">Escribe el nombre del nuevo integrante de la familia.</p>
+  return Panel('casa',`<div class="card"><h2>¿Qué nombre le ponemos?</h2><p class="s">Escribe el nombre del nuevo integrante de la familia.</p>
     <input id="bn" maxlength="24" placeholder="Nombre" autocomplete="off" enterkeyhint="done"><p class="s" id="bnm" hidden>Escribe un nombre primero.</p><button class="btn" data-a="ok">¡Ese es!</button></div>`,
     {ok:()=>{const v=($('#bn').value||'').trim();if(!v){$('#bnm').hidden=false;$('#bn').focus();return}set(v)}},
-    c=>{drawBabyFull(c,VW*.5,GY,charSc()*.9)});
+    c=>{const s=charSc();drawMoises(c,VW*.5,GY,s,()=>drawBabyFull(c,VW*.5,GY-9*s,s*.66,{shadow:false}))});
 }
 $('#ov').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='bn'){e.preventDefault();const b=$('#ov [data-a=ok]');if(b)b.click()}});
 function FinPanel(){
@@ -7717,6 +7733,9 @@ PEO.palenquera=PALEN;SPK.palenquera=['La palenquera','#ff9f1a'];PEO.rappi=RAPPI;
 PEO.tamborero={skin:'#5a3826',hair:'#1a1210',hs:'rulos',shirt:'#fff',pants:'#f3ead8',shoes:'#8a5a34',hat:'aguadeno',hatC:'#f3e3c0',must:true};SPK.tamborero=['El tamborero','#2BAE66'];PEO.minero=MINERO;SPK.tenaza=['Capitán Tenaza','#ff5a34'];SPK.minero=['El minero','#1fbf74'];
 const LEVEL_NAMES=[['De Ibagué a Bogotá','Sushi y amor'],['Ibagué','Arepas con Moisés'],['Shanty en Ibagué','Ratones, pescado y perros'],['Ibagué de noche','Ladrones en moto'],['Moisés en Ibagué','Se fue la luz'],['Moisés en Ibagué','Al supermercado'],['Eje Cafetero','Café pa’l tiquete'],['Puebla, México','Chupacabras en Cholula'],['Armero, Tolima','A sembrar'],['Moisés en California','La cama con ruedas'],['Los Ángeles','Arepas que curan'],['Los Ángeles','Zombis indigentes en Griffith'],['Los Ángeles','Navidad y regalos'],['Turmequé, Boyacá','La apuesta del tejo'],['Buenos Aires','Tango en Caminito'],['Perú','Selfie con llamas'],['Zipaquirá','La Catedral de Sal'],['Las Vegas','Boda y jackpot'],['Finca Las Yucas','El negocio de la finca']];
 const pay=co=>()=>addMoney(co);
+// numbers in the text follow the difficulty, and the ending says what really happened
+const NUMS=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro'];
+const num=n=>NUMS[n]||String(n),Num=n=>{const t=num(n);return t[0].toUpperCase()+t.slice(1)},siGano=(a,b)=>G.lastMG==='ok'?a:b;
 const R3=(ok,time,cry)=>G.lastMG==='ok'?ok:G.lastMG==='cry'?cry:time;
 const SHANTY={id:'shanty',kind:'cat',x:.5,mode:'sit'};
 const ch=x=>Object.assign({},SHANTY,{x});
@@ -7746,7 +7765,7 @@ const LEVELS={
   ]})),
   ()=>go(Sushi()),
   ()=>go(Cut({th:'sushi',actors:KM(.3,.7),lines:[
-    R3({who:'moises',t:'Wow… ¡te los comiste todos! ¿Y qué tal el sushi?'},{who:'moises',t:'No alcanzaste a coger todos… pero pruébate este último.'},{who:'moises',t:'¿Yucas? ¡Pidamos un rollo de yuca, entonces!'}),
+    R3({who:'moises',t:'Wow… ¡te los comiste todos! ¿Y qué tal el sushi?'},{who:'moises',t:'No alcanzaste a coger todos… pero prueba este último.'},{who:'moises',t:'¿Yucas? ¡Pidamos un rollo de yuca, entonces!'}),
     {who:'kath',t:'Mmm… este último rollito tiene algo especial…',set:{kath:{mode:'happy',expr:'happy'}}},
     {who:'nar',t:'¡PUM!',fx:'love',set:{kath:{expr:'love',mode:'stand'}}},
     {who:'nar',t:'Katherin se come el último rollo… y se enamora. Así, de una.',fx:'drama',seq:['kath','moises'],bigT:'¡¿ENAMORADA?!',set:{moises:{mode:'shock'}}},
@@ -7838,15 +7857,15 @@ const LEVELS={
   ]})),
   ()=>go(Generador()),
   ()=>go(Cut({th:'casa',actors:[{id:'moises',x:.62,face:-1,mode:'cheer'},{id:'shanty',kind:'cat',x:.3,mode:'sit'}],lines:[
-    R3({who:'moises',t:'¡Informe entregado! Y con dos apagones. Esto es Colombia.'},{who:'moises',t:'Lo entregué tarde… pero lo entregué.',act:pay(15000)},{who:'moises',t:'¿Yucas? Bueno, con yucas también prende el generador.',act:pay(15000)}),
-    {who:'nar',t:'Shanty se acostó encima del generador. Está calientico.',set:{shanty:{mode:'sleep'}}},
+    R3({who:'moises',t:`¡Informe entregado! Y con ${num([2,3,4][DF()])} apagones. Esto es Colombia.`},{who:'moises',t:'Lo entregué tarde… pero lo entregué.',act:pay(15000)},{who:'moises',t:'¿Yucas? Bueno, con yucas también prende el generador.',act:pay(15000)}),
+    {who:'nar',t:'Shanty se acostó donde estaba el generador. El piso quedó calientico.',set:{shanty:{mode:'sleep'}}},
     {who:'nar',t:'Suena el celular de Moisés. Es Katherin.',set:{moises:{mode:'stand'}}},
     {who:'kath',t:'(Llamada) ¿Ya comió? Usted nunca tiene nada en la nevera.'},
     {who:'moises',t:'Okay, okay… mañana voy al supermercado. Yo mismo.'},
     {who:'shanty',t:'¡Miau!',set:{shanty:{mode:'sit'}}},
-    {who:'moises',t:'¿Tú también, Shanty? Okay, ya entendí.'}
+    {who:'moises',t:'¿Usted también, Shanty? Okay, ya entendí.'}
   ]})),
-  ()=>go(Done(5,'casa','Informe entregado','Dos apagones, un generador y una gata en el teclado.'))
+  ()=>go(Done(5,'casa','Informe entregado',`${Num([2,3,4][DF()])} apagones, un generador y una gata en el teclado.`))
 ],
 6:()=>[
   ()=>go(Card(6,'ibague','Moisés va al supermercado','Ahora juegas con Moisés. Por fin va a hacer mercado él mismo… y a los domiciliarios de Rappi no les gustó nada.')),
@@ -7865,18 +7884,18 @@ const LEVELS={
     {who:'nar',t:'Y en el carrito ya lo estaba esperando alguien…',add:ch(.76)},
     {who:'shanty',t:'¡Miau!'},
     {who:'moises',t:'¿Shanty? ¿Usted cómo llegó hasta aquí? Bueno, súbase al carrito… pero nada de atún.',set:{moises:{mode:'shock'}}},
-    {who:'moises',t:'Okay: leche, huevos, arepas, quesito, plátano y café. Easy.',set:{moises:{mode:'stand'}}},
+    {who:'moises',t:`Okay: leche, huevos, arepas, quesito, plátano y café${DF()?`… y otras cositas`:``}. Easy.`,set:{moises:{mode:'stand'}}},
     {who:'nar',t:'Toca los productos que están en la lista. Lo demás, déjalo en la repisa.'}
   ]})),
   ()=>go(Mercado()),
   ()=>go(Cut({th:'ibague',actors:[{id:'moises',x:.36,mode:'cheer'},{id:'rappi',x:.78,face:-1}],lines:[
     R3({who:'moises',t:'¡Mercado completo! Sin domicilio y sin ayuda.'},{who:'moises',t:'Se me olvidaron unas cosas… pero algo es algo.',act:pay(15000)},{who:'moises',t:'¿Yucas? Bueno… las yucas también son mercado.',act:pay(15000)}),
-    {who:'rappi',t:'Bueno, mono, usted ganó. Pero la próxima, pida por la app.'},
+    {who:'rappi',t:'Bueno, míster, usted ganó. Pero la próxima, pida por la app.'},
     {who:'nar',t:'En la bolsa del mercado se mueve algo…',add:ch(.55)},
     {who:'shanty',t:'¡Miau!'},
     {who:'moises',t:'Shanty… ¿y esa lata de atún? ¡Eso no estaba en la lista!',set:{moises:{mode:'shock'}}}
   ]})),
-  ()=>go(Done(6,'ibague','Mercado hecho','Moisés le ganó a los domiciliarios y hizo mercado él solito.'))
+  ()=>go(Done(6,'ibague','Mercado hecho','Moisés les ganó a los domiciliarios e hizo mercado él solito.'))
 ],
 7:()=>[
   ()=>go(Card(7,'eje','Eje Cafetero','Moisés extraña el café colombiano. Katherin le va a llevar el mejor… cogido por ella misma.')),
@@ -8010,7 +8029,7 @@ const LEVELS={
     {who:'nar',t:'¡MILAGRO!',fx:'flash',set:{moises:{kind:'p',mode:'cheer',x:.66}}},
     {who:'moises',t:'¡Me curé! ¡Puedo caminar! Tus arepas son medicina.',fx:'hearts'},
     {who:'kath',t:'Se lo dije. Una arepa con quesito lo cura todo.',set:{kath:{expr:'love'}}},
-    {who:'nar',t:'La arepa que se quemó se la está comiendo alguien…',add:ch(.47)},
+    {who:'nar',t:'La última arepa se la está comiendo alguien…',add:ch(.47)},
     {who:'shanty',t:'¡Miau!'}
   ]})),
   ()=>go(Done(11,'navidad','Arepas que curan','Moisés se curó con arepas. La ciencia todavía no lo explica.'))
@@ -8078,14 +8097,14 @@ const LEVELS={
   ()=>go(Done(13,'la','Navidad en Los Ángeles','Llegaron a las doce en punto: laptop y celular nuevos. Shanty estrena caja.'))
 ],
 14:()=>[
-  ()=>go(Card(14,'boyaca','La apuesta del tejo','De vuelta en Colombia. Si Katherin revienta una mecha, se van para Argentina.')),
+  ()=>go(Card(14,'boyaca','La apuesta del tejo','De vuelta en Colombia. Si Katherin gana la apuesta, se van para Argentina.')),
   ()=>go(Runner({lvl:'Nivel 14',route:['Bogotá','Boyacá','Turmequé'],speed:262,antojos:true,music:'carranga',segs:[
     {th:'sabana',len:2000,obs:['vaca','charco','hueco'],items:['almoja','tinto','arepa'],bonus:'cuajada',sign:['VÍA A TUNJA'],signCol:'#2E8B57',fact:'Saliendo de Bogotá por la sabana: vacas, potreros y neblina.'},
     {th:'boyaca',len:2400,obs:['oveja','vaca','charco'],items:['aboyacense','cuajada','almoja'],bonus:'cuajada',sign:['BOYACÁ','Tierra del tejo'],signCol:'#E8303A',fact:'Turmequé, Boyacá: dicen que aquí nació el tejo.',fact2:'En Boyacá hace frío… pero con ruana se arregla todo.'}
   ]})),
   ()=>go(Cut({th:'tejo',music:'carranga',actors:KM(.27,.72),lines:[
     {who:'nar',t:'Una cancha de tejo en Turmequé. Moisés tiene una propuesta.'},
-    {who:'moises',t:'Okay, el trato es este: si revientas una mecha, nos vamos para Argentina.',set:{moises:{mode:'point'}}},
+    {who:'moises',t:`Okay, el trato es este: si revientas ${[`una mecha`,`dos mechas`,`tres mechas`][DF()]}, nos vamos para Argentina.`,set:{moises:{mode:'point'}}},
     {who:'kath',t:'¿Usted cree que una colombiana no sabe jugar tejo? Páseme ese tejo, pues.',set:{kath:{mode:'happy',expr:'happy'}}},
     {who:'nar',t:'Toca cuando la barra esté en el centro. Si fallas, Moisés te la pone más fácil.'}
   ]})),
@@ -8141,7 +8160,7 @@ const LEVELS={
   ()=>go(Cut({th:'peru',actors:[{id:'kath',kind:'kath',x:.3,mode:'happy',expr:'happy'},{id:'moises',x:.7,face:-1,mode:'cheer'}],lines:[
     R3({who:'moises',t:'¡Qué selfies! Esa llama salió mejor que yo.'},{who:'moises',t:'Las llamas no colaboraron… pero nosotros salimos divinos.'},{who:'moises',t:'¿Yucas? Ah, ya entendí… las llamas posan por yuca.'}),
     {who:'kath',t:'¡Fondo de pantalla listo!'},
-    {who:'nar',t:'Algo se mueve entre la lana de una llama…',add:ch(.5)},
+    {who:'nar',t:'Algo se mueve entre la lana de una llama…',act:k=>k.acts.unshift({id:'llama',kind:'llama',x:.5}),add:Object.assign(ch(.485),{yk:-36,sc:.8})},
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'¡Shanty, bájese de esa llama!',fx:'shake',set:{kath:{expr:'shock',mode:'stand'}}}
   ]})),
@@ -8157,7 +8176,7 @@ const LEVELS={
     {who:'nar',t:'La Catedral de Sal de Zipaquirá. Todo brilla con luces de colores.'},
     {who:'moises',t:'Katherin… creo que se me cayó… eh… mi celular. ¿Me ayudas a buscarlo?',set:{moises:{expr:'shock'}}},
     {who:'kath',t:'¿Aquí, en lo oscuro? Bueno, prendo la linterna del celular nuevo.',set:{kath:{mode:'phone',prop:'phone'}}},
-    {who:'nar',t:'Arrastra la linterna. Encuentra 4 cristales de sal y lo que se le cayó a Moisés.'}
+    {who:'nar',t:`Arrastra la linterna. Encuentra ${num(dN(4))} cristales de sal y lo que se le cayó a Moisés.`}
   ]})),
   ()=>go(Ring()),
   ()=>go(Cut({th:'sal',actors:KM(.3,.66),lines:[
@@ -8201,7 +8220,7 @@ const LEVELS={
     {who:'nar',t:'Del sombrero de un turista sale…',add:ch(.1)},
     {who:'shanty',t:'¡Miau!'}
   ]})),
-  ()=>go(Cut({th:'casa',music:'tolima',actors:[{id:'kath',kind:'kath',x:.3,pb:0,mode:'happy',expr:'love'},{id:'baby',kind:'baby',x:.5},{id:'moises',x:.72,face:-1}],lines:[
+  ()=>go(Cut({th:'casa',music:'tolima',actors:[{id:'kath',kind:'kath',x:.3,pb:0,mode:'happy',expr:'love'},{id:'baby',kind:'baby',x:.5,cuna:true},{id:'moises',x:.72,face:-1}],lines:[
     {who:'nar',t:'Nueve meses después, en Ibagué. Acaban de llegar de la clínica… con alguien nuevo.'},
     {who:'moises',t:'Oh my God… mira esa carita.'},
     {who:'kath',t:'Con sangre gringa y colombiana.'},
@@ -8210,7 +8229,7 @@ const LEVELS={
     {who:'shanty',t:'¡Miau!'}
   ]})),
   ()=>go(NamePanel()),
-  ()=>go(Cut({th:'casa',actors:[{id:'kath',kind:'kath',x:.28,mode:'happy',pb:0},{id:'baby',kind:'baby',x:.5},{id:'moises',x:.74,face:-1,mode:'cheer'}],lines:[
+  ()=>go(Cut({th:'casa',actors:[{id:'kath',kind:'kath',x:.28,mode:'happy',pb:0},{id:'baby',kind:'baby',x:.5,cuna:true},{id:'moises',x:.74,face:-1,mode:'cheer'}],lines:[
     {who:'kath',t:'¡Hola, {bebe}! Ya eres parte de la familia.',set:{kath:{expr:'love'}}},
     {who:'moises',t:'Welcome, {bebe}. Ahora sí… ¡nos vamos a vivir a la finca!'},
     {who:'nar',t:'Shanty ya se metió en la maleta. Ella también se va para la finca.',add:ch(.92)},
@@ -8224,7 +8243,7 @@ const LEVELS={
     {who:'nar',t:'Con la plata del jackpot y lo que ahorraron, compraron una finca en el Tolima.'},
     {who:'moises',t:'Okay, ¿y ahora qué? Yo de vacas no sé nada.',set:{moises:{mode:'shock'}}},
     {who:'kath',t:'Fácil: criamos vacas, sembramos maíz y flores, y le vendemos al Éxito.',set:{kath:{mode:'happy',expr:'happy'},moises:{mode:'stand'}}},
-    {who:'nar',t:'Pasan los meses. {bebe} ya está grandecito y anda en el burro, feliz de la vida.'},
+    {who:'nar',t:'Pasan los meses. {bebe} ya creció y anda en el burro, feliz de la vida.'},
     {who:'moises',t:'¿Y si se nos acaba la plata?'},
     {who:'kath',t:'Se quiebra la finca. ¡Así que pilas!',fx:'shake',set:{kath:{expr:'shock'}}},
     {who:'shanty',t:'¡Miau!'}
@@ -8257,7 +8276,7 @@ const TRIPS=[
   {id:'leyenda',n:'La leyenda de la yuca',s:'Katherin entra a las cuevas del Cañón de las Hermosas con una yuca como espada'},
   {id:'fighter',n:'Yuca Fighter',s:'Pelea de arcade contra el Mohán a orillas del Magdalena: ¡Yuca-ken!'},
   {id:'zancudos',n:'Invasión de zancudos',s:'Girardot al atardecer: los zancudos bajan en formación'},
-  {id:'cruce',n:'Shanty cruza la Caracas',s:'Carros, motos, bicis y TransMilenio entre Shanty y una empanada'},
+  {id:'cruce',n:'Shanty cruza la Avenida Cali',s:'Carros, motos, bicis y TransMilenio entre Shanty y una empanada'},
   {id:'laberinto',n:'El laberinto de La Candelaria',s:'Shanty se come los buñuelitos del barrio y los perros la persiguen'},
   {id:'parapente',n:'Parapente en el Chicamocha',s:'Volar en tándem sobre el cañón, entre rocas y cóndores'},
   {id:'frutas',n:'Frutas en Paloquemao',s:'Juntar la fruta para el jugo de Moisés, de tres en tres'},
@@ -8338,7 +8357,7 @@ barranquilla:()=>[
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'¡Shanty! ¿Usted también se disfrazó?',fx:'shake',set:{kath:{expr:'shock'}}}
   ]})),
-  ()=>go(TripDone('barranquilla','barranquilla','Barranquilla','Aguantaron el calor y ganaron la guerra de maicena.'))
+  ()=>go(TripDone('barranquilla','barranquilla','Barranquilla',siGano('Aguantaron el calor y ganaron la guerra de maicena.','Aguantaron el calor y terminaron blanquitos de maicena.')))
 ],
 amazonas:()=>[
   ()=>go(Card('Paseo','selva','Amazonas','Selva, río y delfines rosados. Y bichos. Muchos bichos.')),
@@ -8362,7 +8381,7 @@ amazonas:()=>[
   ()=>go(Rio()),
   ()=>go(Cut({th:'selva',actors:[{id:'kath',kind:'kath',x:.3,mode:'happy',expr:'happy'},{id:'moises',x:.7,face:-1,mode:'cheer'}],lines:[
     R3({who:'kath',t:'¡Fotos de delfines rosados! Mi fondo de pantalla nuevo.'},{who:'moises',t:'No sacamos todas las fotos… pero los vimos. ¡Qué belleza!',act:pay(20000)},{who:'moises',t:'¿Las yucas espantaron a los caimanes? ¡Bendita yuca!',act:pay(20000)}),
-    {who:'nar',t:'Y en la punta de la canoa…',add:ch(.5)},
+    {who:'nar',t:'Y bajándose de la canoa…',add:ch(.5)},
     {who:'shanty',t:'¡Miau!'},
     {who:'moises',t:'Okay, Shanty también sabe remar. Ya nada me sorprende.'}
   ]})),
@@ -8390,7 +8409,7 @@ cali:()=>[
   ()=>go(Cut({th:'cali',actors:[{id:'kath',kind:'kath',x:.3,mode:'dance',expr:'happy'},{id:'moises',x:.7,face:-1,mode:'cheer'}],lines:[
     R3({who:'moises',t:'¡Bailé salsa en Cali! Nadie me va a creer.'},{who:'kath',t:'Le faltó un poquito… pero tiene sabor, mi amor.',act:pay(20000)},{who:'moises',t:'¿Yucas en la pista? Bueno… ¡a bailar con yuca!',act:pay(20000)}),
     {who:'kath',t:'¡Azúcar!'},
-    {who:'nar',t:'Y en la tarima, cantando con la orquesta…',add:ch(.5)},
+    {who:'nar',t:'Y bajándose de la tarima, después de cantar con la orquesta…',add:ch(.5)},
     {who:'shanty',t:'¡Miau!'},
     {who:'moises',t:'Shanty tiene más ritmo que yo.'}
   ]})),
@@ -8418,9 +8437,9 @@ cartagena:()=>[
   ()=>go(Cut({th:'cartagena',actors:[{id:'kath',kind:'kath',x:.24,mode:'happy',expr:'happy'},{id:'palenquera',x:.5,face:-1,prop:'bowl'},{id:'moises',x:.78,face:-1}],lines:[
     R3({who:'palenquera',t:'¡Ay, mamita, usted nació pa’ esto! Tome, se lo ganó.',act:pay(30000)},{who:'palenquera',t:'Se cayeron unas frutas… pero tranquila, mija, eso pasa.',act:pay(15000)},{who:'palenquera',t:'¿Yucas? ¡Bueno, hoy vendemos yuca también!',act:pay(15000)}),
     {who:'moises',t:'Yo no lo intento. Ni loco.'},
-    {who:'nar',t:'Y dentro de la ponchera…',add:ch(.62)},
+    {who:'nar',t:'Y dentro de la ponchera…',add:Object.assign(ch(.5),{yk:-97,sc:.62})},
     {who:'shanty',t:'¡Miau!'},
-    {who:'palenquera',t:'¿Y este gato de dónde salió?'}
+    {who:'palenquera',t:'¿Y esta gata de dónde salió?'}
   ]})),
   ()=>go(TripDone('cartagena','cartagena','Cartagena','Katherin cargó la ponchera de la palenquera por toda la muralla.'))
 ],
@@ -8431,17 +8450,17 @@ leyva:()=>[
     {who:'moises',t:'Qué viento… ¿por qué todo el mundo tiene una cometa?'},
     {who:'kath',t:'¡Es el Festival del Viento y las Cometas! ¡Elevemos la nuestra!',set:{kath:{mode:'happy',expr:'happy'}}},
     {who:'nar',t:'La cometa sube sola con el viento. Arrastra el dedo para moverla y atrapa las ráfagas azules.'},
-    {who:'nar',t:'Abajo hay otras cometas, en el medio pájaros, y arriba un viento que la empuja para abajo. ¡Llega a 120 metros!'}
+    {who:'nar',t:`Abajo hay otras cometas, en el medio pájaros, y arriba un viento que la empuja para abajo. ¡Llega a ${dN(120)} metros!`}
   ]})),
   ()=>go(Cometa()),
   ()=>go(Cut({th:'boyaca',actors:[{id:'kath',kind:'kath',x:.3,mode:'happy',expr:'happy'},{id:'moises',x:.7,face:-1,mode:'cheer'}],lines:[
     R3({who:'moises',t:'¡Nuestra cometa fue la más alta del festival!',act:pay(25000)},{who:'kath',t:'Se enredó un par de veces… pero voló bonito.',act:pay(15000)},{who:'moises',t:'¿Yucas con cometa? Esto solo pasa en Boyacá.',act:pay(15000)}),
     {who:'kath',t:'Y ahora, un tinto y una almojábana.'},
-    {who:'nar',t:'Arriba, colgado de la cometa…',add:ch(.5)},
+    {who:'nar',t:'Arriba, colgada de la cometa…',act:k=>k.acts.unshift({id:'cometa',kind:'cometa',x:.44,yk:-168}),add:Object.assign(ch(.45),{yk:VW>VH?-72:-100})},
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'¡SHANTY! ¿Cómo se subió allá?',fx:'shake',set:{kath:{expr:'shock'}}}
   ]})),
-  ()=>go(TripDone('leyva','boyaca','Villa de Leyva','Elevaron la cometa más alta del festival.'))
+  ()=>go(TripDone('leyva','boyaca','Villa de Leyva',siGano('Elevaron la cometa más alta del festival.','Elevaron su cometa en el festival, entre pájaros, ráfagas y enredos.')))
 ],
 festival:()=>[
   ()=>go(Card('Paseo','festival','Festival Folclórico','Junio en Ibagué: desfile de San Juan, sombreros tolimenses, tamal… y a bailar sanjuanero.')),
@@ -8456,7 +8475,7 @@ festival:()=>[
   ()=>go(Cut({th:'festival',actors:[{id:'kath',kind:'kath',x:.3,mode:'happy',expr:'happy'},{id:'moises',x:.7,face:-1,mode:'cheer'}],lines:[
     R3({who:'moises',t:'¡Bailamos sanjuanero en Ibagué! Ya soy tolimense.',act:pay(20000)},{who:'kath',t:'Se le enredó el pañuelo un par de veces… pero bailó bonito.',act:pay(10000)},{who:'moises',t:'¿Yucas en el baile? Bueno… igual nos aplaudieron.',act:pay(10000)}),
     {who:'kath',t:'Y ahora, un tamal tolimense. En Ibagué hasta tiene su día: el 24 de junio.'},
-    {who:'nar',t:'Entre la gente del desfile aparece alguien conocida…',add:ch(.5)},
+    {who:'nar',t:'Entre la gente del desfile aparece una gata conocida…',add:ch(.5)},
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'¡Shanty! Usted también vino al festival.'}
   ]})),
@@ -8485,7 +8504,7 @@ guatape:()=>[
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'¡Shanty! Pensé que era un dibujo.'}
   ]})),
-  ()=>go(TripDone('guatape','guatape','Guatapé','Subieron los 740 escalones de la Piedra y pintaron zócalos.'))
+  ()=>go(TripDone('guatape','guatape','Guatapé','Subieron por la Piedra del Peñol y pintaron zócalos de colores.'))
 ],
 sanandres:()=>[
   ()=>go(Card('Paseo','sanandres','San Andrés','El mar de los siete colores, caracolas, aguamalas… y un rondón.')),
@@ -8498,7 +8517,7 @@ sanandres:()=>[
   ]})),
   ()=>go(Snorkel()),
   ()=>go(Cut({th:'sanandres',actors:KM(.3,.7),lines:[
-    R3({who:'kath',t:'¡Qué belleza allá abajo! Peces de todos los colores.',act:pay(15000)},{who:'kath',t:'Me picó una aguamala… pero valió la pena.',act:pay(8000)},{who:'moises',t:'¿Yucas debajo del agua? Okay, ya nada me sorprende.',act:pay(8000)}),
+    R3({who:'kath',t:'¡Qué belleza allá abajo! Peces de todos los colores.',act:pay(15000)},{who:'kath',t:'No alcancé a recoger todo… pero valió la pena.',act:pay(8000)},{who:'moises',t:'¿Yucas debajo del agua? Okay, ya nada me sorprende.',act:pay(8000)}),
     {who:'nar',t:'En la playa los espera un plato de rondón.'},
     {who:'moises',t:'¿Rondón? ¿Qué es eso?'},
     {who:'kath',t:'Pescado, caracol, plátano y yuca cocinados en leche de coco. Lo típico de las islas.',set:{kath:{mode:'happy',expr:'happy'}}},
@@ -8551,7 +8570,7 @@ tatacoa:()=>[
   ]})),
   ()=>go(Fugaces()),
   ()=>go(Cut({th:'tatacoanoche',actors:KM(.3,.7),lines:[
-    R3({who:'moises',t:'¡Doce deseos! Alguno se tiene que cumplir.',act:pay(15000)},{who:'kath',t:'Se nos escaparon unas… pero pedimos los importantes.',act:pay(8000)},{who:'moises',t:'¿Yucas en el cielo? Ese también es un deseo.',act:pay(8000)}),
+    R3({who:'moises',t:`¡${Num(dN(12))} deseos! Alguno se tiene que cumplir.`,act:pay(15000)},{who:'kath',t:'Se nos escaparon unas… pero pedimos los importantes.',act:pay(8000)},{who:'moises',t:'¿Yucas en el cielo? Ese también es un deseo.',act:pay(8000)}),
     {who:'kath',t:'Yo pedí que Shanty deje de esconderse.'},
     {who:'nar',t:'Desde el telescopio del observatorio…',add:ch(.85)},
     {who:'shanty',t:'¡Miau!'},
@@ -8563,8 +8582,8 @@ penales:()=>[
   ()=>go(Card('Paseo','estadio','Penales en el Metropolitano','Barranquilla, la casa de la Selección. Katherin patea… y Moisés tapa.')),
   ()=>go(Cut({th:'estadio',music:'barra',actors:KM(.3,.7),lines:[
     {who:'nar',t:'Estadio Metropolitano de Barranquilla. Aquí juega de local la Selección Colombia.'},
-    {who:'moises',t:'Okay, en Estados Unidos yo era arquero. Te apuesto que no me metes tres goles.',set:{moises:{mode:'point'}}},
-    {who:'kath',t:'¿Tres? Le meto los cinco.',set:{kath:{mode:'happy',expr:'happy'}}},
+    {who:'moises',t:`Okay, en Estados Unidos yo era arquero. Tienes ${num([5,8,10][DF()])} tiros. Te apuesto que no me metes ${num([3,5,7][DF()])} goles.`,set:{moises:{mode:'point'}}},
+    {who:'kath',t:`¿${Num([3,5,7][DF()])}? Le meto los ${num([5,8,10][DF()])}.`,set:{kath:{mode:'happy',expr:'happy'}}},
     {who:'nar',t:'Toca una vez para escoger el lado y otra vez para la altura. Ojo: muy alto se va por encima.'}
   ]})),
   ()=>go(Penales()),
@@ -8574,7 +8593,7 @@ penales:()=>[
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'¡Shanty también es hincha de la Selección!'}
   ]})),
-  ()=>go(TripDone('penales','estadio','Penales en el Metropolitano','Katherin le cobró cinco penales a Moisés en la casa de la Selección.'))
+  ()=>go(TripDone('penales','estadio','Penales en el Metropolitano',`Katherin le cobró ${num([5,8,10][DF()])} penales a Moisés en la casa de la Selección.`))
 ],
 llanos:()=>[
   ()=>go(Card('Paseo','llanos','Los Llanos','Sabana hasta donde se pierde la vista, palmas de moriche, capibaras… y joropo.')),
@@ -8660,17 +8679,17 @@ sigilo:()=>[
     {who:'shanty',t:'¡MIAU!',fx:'shake'},
     {who:'kath',t:'¡Shhh, Shanty! ¡Prenda el carro, Moisés!'}
   ]})),
-  ()=>go(TripDone('sigilo','haciendanoche','Operación Shanty','Katherin entró a la hacienda sin que la vieran y rescató a Shanty.'))
+  ()=>go(TripDone('sigilo','haciendanoche','Operación Shanty',siGano('Katherin entró a la hacienda sin que la vieran y rescató a Shanty.','Katherin entró a la hacienda escondida en una caja y rescató a Shanty.')))
 ],
 pong:()=>[
   ()=>go(Card('Paseo','melgar','Ping-pong en Melgar','Melgar, Tolima: calor, piscinas y una mesa de ping-pong… pero nadie trajo la pelota.')),
   ()=>go(Cut({th:'melgar',music:'pong',actors:KM(.3,.7),lines:[
     {who:'nar',t:'Melgar, Tolima. Le dicen la ciudad de las piscinas, y en el hotel hay una mesa de ping-pong.'},
     {who:'moises',t:'¿Un partidito? Okay… pero no hay pelota. Ni raquetas.'},
-    {who:'nar',t:'Shanty se sube a la mesa, se enrolla como una bolita… y se les queda mirando.',add:ch(.5)},
+    {who:'nar',t:'Shanty se acuesta entre los dos y se enrolla como una bolita.',add:ch(.5)},
     {who:'kath',t:'¿Usted quiere ser la pelota? Bueno, Shanty… y nosotros somos las raquetas.',set:{kath:{mode:'happy',expr:'happy'}}},
     {who:'shanty',t:'¡Prrr!'},
-    {who:'nar',t:'Primero elige qué tan duro juega Moisés. Después mueve el dedo para mover a Katherin. Gana el primero que haga 5 puntos.'}
+    {who:'nar',t:`Primero elige qué tan duro juega Moisés. Después mueve el dedo para mover a Katherin. Gana el primero que haga ${[5,7,9][DF()]} puntos.`}
   ]})),
   ()=>go(PingPong()),
   ()=>go(Cut({th:'melgar',actors:KM(.3,.7),lines:[
@@ -8690,17 +8709,17 @@ culebra:()=>[
     {who:'moises',t:'Hoy almorzamos pescado frito. Shanty, usted también.'},
     {who:'nar',t:'A Shanty no hay que decírselo dos veces… y cada pescado que se come la deja más larga.',add:ch(.5)},
     {who:'kath',t:'¿Más larga? Shanty, ¡no se vaya a morder la cola!',set:{kath:{mode:'shock',expr:'shock'}}},
-    {who:'nar',t:'Desliza el dedo para mover a Shanty. Come pescados y ratones para crecer hasta 30. Ojo con los pepinos, y no se puede morder la cola.',set:{kath:{mode:'stand',expr:undefined}}}
+    {who:'nar',t:`Desliza el dedo para mover a Shanty. Come pescados y ratones para crecer hasta ${dN(30)}. Ojo con los pepinos, y no se puede morder la cola.`,set:{kath:{mode:'stand',expr:undefined}}}
   ]})),
   ()=>go(Culebra()),
   ()=>go(Cut({th:'honda',actors:KM(.3,.7),lines:[
-    R3({who:'kath',t:'¡Mírenla! Es la gata más larga de Honda.',act:pay(20000)},{who:'kath',t:'No llegó a 30… pero quedó bien llenita.',act:pay(8000)},{who:'moises',t:'¿Yucas? Shanty prefiere el pescado.',act:pay(8000)}),
+    R3({who:'kath',t:'¡Mírenla! Es la gata más larga de Honda.',act:pay(20000)},{who:'kath',t:`No llegó a ${dN(30)}… pero quedó bien llenita.`,act:pay(8000)},{who:'moises',t:'¿Yucas? Shanty prefiere el pescado.',act:pay(8000)}),
     {who:'moises',t:'Ahora sí, nuestro pescado frito con patacón.'},
     {who:'nar',t:'Shanty ya volvió a su tamaño normal… y le huele el plato a Moisés.',add:ch(.5)},
     {who:'shanty',t:'¡Miau!'},
     {who:'moises',t:'Okay, okay… un pedacito.'}
   ]})),
-  ()=>go(TripDone('culebra','honda','La subienda','En Honda, Shanty se comió media subienda y fue la gata más larga del Magdalena.'))
+  ()=>go(TripDone('culebra','honda','La subienda',siGano('En Honda, Shanty se comió media subienda y fue la gata más larga del Magdalena.','En Honda, Shanty comió pescado hasta que no le cupo ni uno más.')))
 ],
 batalla:()=>[
   ()=>go(Card('Paseo','mariquita','Entrenadora Katherin','Mariquita, Tolima: monte, calor y animales salvajes con ganas de pelear. Katherin lleva a su compañera de batalla: Shanty.')),
@@ -8721,7 +8740,7 @@ batalla:()=>[
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'Ese también va para la libreta.'}
   ]})),
-  ()=>go(TripDone('batalla','mariquita','Entrenadora Katherin','En Mariquita, Katherin y Shanty se enfrentaron a una iguana, a un mico y a un tigrillo.'))
+  ()=>go(TripDone('batalla','mariquita','Entrenadora Katherin','En Mariquita, Katherin y Shanty se enfrentaron a los animales más bravos del monte.'))
 ],
 mundo:()=>[
   ()=>go(Card('Paseo','mundo','Mundo Arepa','Un mundo de bloques y cajitas sorpresa llenas de comida colombiana. Al final la espera Moisés en una chiva.')),
@@ -8736,7 +8755,7 @@ mundo:()=>[
     {who:'moises',t:'¡Llegaste! Súbete, que la chiva ya arranca.',set:{moises:{mode:'cheer'}}},
     {who:'kath',t:'¿Usted también está en mi sueño?',set:{kath:{mode:'happy',expr:'happy'}}},
     {who:'moises',t:'Obvio. Y en este sueño la bandeja paisa es gratis.',set:{moises:{mode:'stand'}}},
-    {who:'nar',t:'Del techo de la chiva se baja alguien conocida…',add:ch(.5)},
+    {who:'nar',t:'Del techo de la chiva se baja una gata conocida…',add:ch(.5)},
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'Hasta en los sueños aparece Shanty.'}
   ]})),
@@ -8748,13 +8767,13 @@ leyenda:()=>[
     {who:'nar',t:'Cañón de las Hermosas, Tolima. Frailejones, lagunas… y una cueva muy oscura.'},
     {who:'moises',t:'¿Y Shanty? Hace rato que no la veo.',set:{moises:{mode:'shock'}}},
     {who:'kath',t:'¡Se metió a esa cueva! Dicen que adentro hay culebras, murciélagos… y un caimán gigante.',set:{kath:{expr:'worried'}}},
-    {who:'moises',t:'Tome, llévese esta yuca. Es lo único que tengo.',set:{moises:{mode:'point'}}},
+    {who:'moises',t:'Toma, llévate esta yuca. Es lo único que tengo.',set:{moises:{mode:'point'}}},
     {who:'kath',t:'Una yuca… ¡perfecto! Con esto me defiendo.',set:{kath:{mode:'happy',expr:'happy'}}},
     {who:'nar',t:'Arrastra el dedo para caminar y toca ⚔ para dar un yucazo. Derrota a los bichos para abrir la puerta de cada cueva.'}
   ]})),
   ()=>go(Leyenda()),
   ()=>go(Cut({th:'canon',actors:[{id:'kath',kind:'kath',x:.3,mode:'happy',expr:'happy'},{id:'moises',x:.7,face:-1,mode:'cheer'}],lines:[
-    R3({who:'moises',t:'¡Salió! ¿Y eso que trae?'},{who:'moises',t:'¡Salió! Un poquito aporreada… pero salió.',act:pay(15000)},{who:'moises',t:'¿Les tiró yucas a los bichos? Bueno, para eso eran.',act:pay(15000)}),
+    R3({who:'moises',t:'¡Saliste! ¿Y eso que traes?'},{who:'moises',t:'¡Saliste! Un poquito aporreada… pero saliste.',act:pay(15000)},{who:'moises',t:'¿Les tiraste yucas a los bichos? Bueno, para eso eran.',act:pay(15000)}),
     R3({who:'kath',t:'La espada de yuca de la leyenda. Y adentro del cofre…'},{who:'kath',t:'El caimán se quedó dormido y pude abrir el cofre. Y adentro…'},{who:'kath',t:'Los bichos se fueron con las yucas y pude abrir el cofre. Y adentro…'}),
     {who:'nar',t:'Del morral de Katherin se asoma alguien…',add:ch(.5)},
     {who:'shanty',t:'¡Miau!'},
@@ -8766,7 +8785,7 @@ fighter:()=>[
   ()=>go(Card('Paseo','honda','Yuca Fighter','A orillas del Magdalena, en Honda, aparece el Mohán. Y no quiere que nadie pesque en su río.')),
   ()=>go(Cut({th:'honda',music:'batalla',actors:KM(.3,.7),lines:[
     {who:'nar',t:'Honda, la Ciudad de los Puentes. Katherin y Moisés bajan al río a pescar.'},
-    {who:'moises',t:'Oiga… ¿quién es ese señor peludo con sombrero que nos está mirando desde el agua?',set:{moises:{mode:'shock'}}},
+    {who:'moises',t:'Oye… ¿quién es ese señor peludo con sombrero que nos está mirando desde el agua?',set:{moises:{mode:'shock'}}},
     {who:'kath',t:'¡Es el Mohán! Mi abuela decía que vive en el río y que no deja pescar a nadie.',set:{kath:{expr:'shock'}}},
     {who:'moises',t:'¿Y qué hacemos?'},
     {who:'kath',t:'¿Cómo así que qué hacemos? ¡Lo que hace una tolimense! Sosténgame las yucas.',set:{kath:{mode:'happy',expr:'happy'},moises:{mode:'stand'}}},
@@ -8786,7 +8805,7 @@ zancudos:()=>[
   ()=>go(Card('Paseo','girardot','Invasión de zancudos','Girardot al atardecer, a orillas del Magdalena. Qué rico… hasta que llegan los zancudos.')),
   ()=>go(Cut({th:'girardot',music:'chip',actors:KM(.3,.7),lines:[
     {who:'nar',t:'Girardot, tierra caliente. El sol se esconde detrás del puente férreo.'},
-    {who:'moises',t:'Qué atardecer tan lindo… ¿Oye eso? Bzzzzz…',set:{moises:{mode:'shock'}}},
+    {who:'moises',t:'Qué atardecer tan lindo… ¿Oyes eso? Bzzzzz…',set:{moises:{mode:'shock'}}},
     {who:'kath',t:'¡Zancudos! ¡Y vienen en formación, como un ejército!',fx:'shake',set:{kath:{expr:'shock'}}},
     {who:'moises',t:'¿Y el repelente?'},
     {who:'kath',t:'Se nos quedó en Ibagué. Pero tengo yucas.',set:{kath:{mode:'happy',expr:'happy'},moises:{mode:'stand'}}},
@@ -8800,12 +8819,12 @@ zancudos:()=>[
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'¡Shanty! ¿Usted vino a cazar zancudos? ¡Buena gata!',fx:'shake',set:{kath:{expr:'shock'}}}
   ]})),
-  ()=>go(TripDone('zancudos','girardot','Invasión de zancudos','Katherin defendió el atardecer de Girardot de un ejército de zancudos, a punta de yuca.'))
+  ()=>go(TripDone('zancudos','girardot','Invasión de zancudos',siGano('Katherin defendió el atardecer de Girardot de un ejército de zancudos, a punta de yuca.','Katherin peleó contra un ejército de zancudos en Girardot y volvió llena de ronchas… y de yucas.')))
 ],
 cruce:()=>[
-  ()=>go(Card('Paseo','bogota','Shanty cruza la Caracas','Moisés está al otro lado de la Avenida Caracas con una empanada. Shanty la quiere. Ya.')),
+  ()=>go(Card('Paseo','bogota','Shanty cruza la Avenida Cali','Moisés está al otro lado de la Avenida Cali con una empanada. Shanty la quiere. Ya.')),
   ()=>go(Cut({th:'bogota',music:'funk',actors:[{id:'kath',kind:'kath',x:.3},{id:'shanty',kind:'cat',x:.5,mode:'sit'},{id:'moises',x:.8,face:-1}],lines:[
-    {who:'nar',t:'Bogotá, hora pico. La Avenida Caracas está llenísima.'},
+    {who:'nar',t:'Bogotá, hora pico. La Avenida Cali está llenísima.'},
     {who:'moises',t:'(Desde el otro lado) ¡Shanty! ¡Le compré una empanada!',set:{moises:{mode:'wave'}}},
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'¡No, Shanty! ¡Por el puente peatonal! ¡SHANTY!',fx:'shake',set:{kath:{expr:'shock'}}},
@@ -8819,7 +8838,7 @@ cruce:()=>[
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'No me diga “miau” con la boca llena. ¡Qué gata tan maleducada!',set:{kath:{expr:'worried'}}}
   ]})),
-  ()=>go(TripDone('cruce','bogota','Shanty cruza la Caracas','Shanty esquivó carros, motos, bicis y el TransMilenio para llegar a su empanada.'))
+  ()=>go(TripDone('cruce','bogota','Shanty cruza la Avenida Cali',siGano('Shanty esquivó carros, motos, bicis y el TransMilenio para llegar a su empanada.','Shanty casi no llega a su empanada. La próxima vez, por el puente peatonal.')))
 ],
 laberinto:()=>[
   ()=>go(Card('Paseo','bogota','El laberinto de La Candelaria','Los callejones del barrio más viejo de Bogotá huelen a buñuelo. Y Shanty se soltó.')),
@@ -8838,7 +8857,7 @@ laberinto:()=>[
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'¡Ni me mire así, Shanty! Hoy no hay comida.',set:{kath:{expr:'worried'}}}
   ]})),
-  ()=>go(TripDone('laberinto','bogota','El laberinto de La Candelaria','Shanty se comió los buñuelitos de La Candelaria y se les escapó a los perros del barrio.'))
+  ()=>go(TripDone('laberinto','bogota','El laberinto de La Candelaria',siGano('Shanty se comió los buñuelitos de La Candelaria y se les escapó a los perros del barrio.','Shanty comió buñuelitos en La Candelaria hasta que llegaron los perros del barrio.')))
 ],
 parapente:()=>[
   ()=>go(Card('Paseo','chicamocha','Parapente en el Chicamocha','El Cañón del Chicamocha, en Santander. Kilómetros de cañón… y Moisés convencido de que volar es buena idea.')),
@@ -8881,7 +8900,7 @@ raquira:()=>[
   ()=>go(Card('Paseo','raquira','Las ollas de Ráquira','El pueblo de colores de Boyacá donde todo es de barro. Y Moisés con una bolita en la mano.')),
   ()=>go(Cut({th:'raquira',music:'carranga',actors:KM(.3,.7),lines:[
     {who:'nar',t:'Ráquira, Boyacá. Casas de colores y ollas de barro por todas partes.'},
-    {who:'moises',t:'Mire, el señor me regaló una bolita de barro. ¿Qué hago con esto?',set:{moises:{mode:'point'}}},
+    {who:'moises',t:'Mira, el señor me regaló una bolita de barro. ¿Qué hago con esto?',set:{moises:{mode:'point'}}},
     {who:'kath',t:'Nada. Usted no hace NADA con eso cerca de las ollas.',set:{kath:{expr:'worried'}}},
     {who:'moises',t:'Solo la voy a rebotar un poquito…',set:{moises:{mode:'cheer'}}},
     {who:'nar',t:'Arrastra a Moisés para que la bolita rebote en su tabla. Rompe todas las ollas del estante… y no dejes caer la bolita.'}
@@ -8894,7 +8913,7 @@ raquira:()=>[
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'¡Shanty! Si se mete en las ollas, ¡Moisés se la lleva por delante!',fx:'shake',set:{kath:{expr:'shock'}}}
   ]})),
-  ()=>go(TripDone('raquira','raquira','Las ollas de Ráquira','Moisés rebotó una bolita de barro en Ráquira y rompió todas las ollas del estante.'))
+  ()=>go(TripDone('raquira','raquira','Las ollas de Ráquira',siGano('Moisés rebotó una bolita de barro en Ráquira y rompió todas las ollas del estante.','Moisés rebotó una bolita de barro en Ráquira y dejó un reguero de ollas rotas.')))
 ],
 pesca:()=>[
   ()=>go(Card('Paseo','prado','Pesca en Prado','La represa de Prado, en el Tolima. Una lancha, dos cañas y una gata que espera el almuerzo.')),
@@ -8939,7 +8958,7 @@ tokyo:()=>[
     {who:'nar',t:'Little Tokyo, Los Ángeles. Letreros en japonés, faroles rojos, ramen y máquinas de todo.'},
     {who:'moises',t:'Bienvenida a Lil Tokyo. Es lo más parecido a Tokio sin montarse en un avión de catorce horas.',set:{moises:{mode:'point'}}},
     {who:'kath',t:'¡Qué belleza! ¿Eso es ramen? ¿Y eso de ahí son… máquinas que venden de todo?',set:{kath:{mode:'happy',expr:'happy'}}},
-    {who:'moises',t:'Primero comemos. Después le muestro el arcade.',set:{moises:{mode:'stand'}}},
+    {who:'moises',t:'Primero comemos. Después te muestro el arcade.',set:{moises:{mode:'stand'}}},
     {who:'nar',t:'Toca para saltar y recoge la comida japonesa por las calles de Lil Tokyo. Moisés va detrás.'}
   ]})),
   ()=>go(Runner({lvl:'Lil Tokyo',route:['First Street','Japanese Village','El arcade'],speed:255,music:'koto',duo:true,segs:[
@@ -8949,7 +8968,7 @@ tokyo:()=>[
   ()=>go(Cut({th:'tokyo',music:'koto',actors:KM(.3,.7),lines:[
     {who:'nar',t:'Un arcade lleno de luces. En la esquina, una máquina de peluches…'},
     {who:'kath',t:'¡Moisés! ¡Hay una Shanty de peluche ahí adentro! ¡La quiero!',fx:'shake',set:{kath:{expr:'shock'}}},
-    {who:'moises',t:'Esas máquinas son tramposas… pero bueno. Por usted, lo que sea.',set:{moises:{mode:'point'}}},
+    {who:'moises',t:'Esas máquinas son tramposas… pero bueno. Por ti, lo que sea.',set:{moises:{mode:'point'}}},
     {who:'nar',t:'La garra se mueve sola de lado a lado. Toca para bajarla cuando esté encima de un peluche. Algunos se resbalan…'}
   ]})),
   ()=>go(Gancho()),
@@ -8968,12 +8987,12 @@ bloques:()=>[
     {who:'nar',t:'Comuna 13, Medellín. Suben por las escaleras eléctricas, entre murales y música.'},
     {who:'moises',t:'¿Cómo hacen para que quepan tantas casas en una sola loma?',set:{moises:{mode:'shock'}}},
     {who:'kath',t:'Pura práctica. A mí me enseñan un hueco y yo le pongo una casita.',set:{kath:{mode:'happy',expr:'happy'}}},
-    {who:'moises',t:'A ver, arquitecta. ¡Muéstreme!',set:{moises:{mode:'cheer'}}},
+    {who:'moises',t:'A ver, arquitecta. ¡Muéstrame!',set:{moises:{mode:'cheer'}}},
     {who:'nar',t:'Las casitas caen del cielo. Muévelas con las flechas, gíralas y llena filas completas. Que la loma no se llene hasta arriba.'}
   ]})),
   ()=>go(Bloques()),
   ()=>go(Cut({th:'comuna',actors:KM(.3,.7),lines:[
-    R3({who:'moises',t:'Ni un hueco. ¡Usted debería trabajar en la alcaldía!'},{who:'moises',t:'Se nos llenó la loma… pero quedó con mucho color.',act:pay(15000)},{who:'moises',t:'Con esas yucas, los vecinos hicieron todo en cinco minutos.',act:pay(15000)}),
+    R3({who:'moises',t:'Ni un hueco. ¡Deberías trabajar en la alcaldía!'},{who:'moises',t:'Se nos llenó la loma… pero quedó con mucho color.',act:pay(15000)},{who:'moises',t:'Con esas yucas, los vecinos hicieron todo en cinco minutos.',act:pay(15000)}),
     {who:'kath',t:'Me gustó esa casita amarilla. Tiene hasta balcón.',set:{kath:{mode:'happy',expr:'happy'}}},
     {who:'nar',t:'En el balcón de la casita amarilla ya vive alguien…',add:ch(.5)},
     {who:'shanty',t:'¡Miau!'},
@@ -8993,7 +9012,7 @@ faroles:()=>[
   ()=>go(Faroles()),
   ()=>go(Cut({th:'quimbaya',actors:KM(.3,.7),lines:[
     R3({who:'kath',t:'¡Toda la calle encendida! Ya pedí mi deseo.',set:{kath:{mode:'happy',expr:'happy'}}},{who:'kath',t:'Quedaron faroles por encender, pero el deseo ya lo pedí.',act:pay(15000)},{who:'kath',t:'Cada vecino puso un farol por una yuca. Trato justo.',act:pay(15000)}),
-    {who:'moises',t:'¿Y qué pidió?',set:{moises:{mode:'point'}}},
+    {who:'moises',t:'¿Y qué pediste?',set:{moises:{mode:'point'}}},
     {who:'kath',t:'Si le cuento, no se cumple.'},
     {who:'nar',t:'Dentro del farol más grande hay una sombra con orejas…',add:ch(.5)},
     {who:'shanty',t:'¡Miau!'},
@@ -9023,7 +9042,7 @@ cuyes:()=>[
 astro:()=>[
   ()=>go(Card('Paseo','espacio','Astro-Yuca','Katherin comió demasiadas arepas antes de dormir. Esta noche, el sueño viene pesado.')),
   ()=>go(Cut({th:'casa',music:'tolima',actors:KM(.3,.7),lines:[
-    {who:'moises',t:'¿Otra arepa? Ya va por la quinta. Después no puede dormir.',set:{moises:{mode:'shock'}}},
+    {who:'moises',t:'¿Otra arepa? Ya vas por la quinta. Después no puedes dormir.',set:{moises:{mode:'shock'}}},
     {who:'kath',t:'La última, se lo juro. Buenas noches, Moisés.',set:{kath:{mode:'happy',expr:'happy'}}},
     {who:'nar',t:'Katherin cierra los ojos… y de pronto está en el espacio, en un cohete de yuca.',fx:'flash'},
     {who:'nar',t:'Unas arepas gigantes vienen derecho hacia ella. Gira con las flechas, dispara yucas y usa el motor para escapar. También puedes tocar el cielo para apuntar.'}
@@ -9031,7 +9050,7 @@ astro:()=>[
   ()=>go(AstroYuca()),
   ()=>go(Cut({th:'casa',actors:KM(.3,.7),lines:[
     R3({who:'kath',t:'¡Moisés! ¡Salvé la galaxia! Las arepas eran así de grandes…',set:{kath:{mode:'happy',expr:'happy'}}},{who:'kath',t:'¡Ay! Soñé que me estrellaba contra una arepa gigante…',act:pay(15000)},{who:'kath',t:'Soñé que llovían yucas del cielo. Qué sueño tan bonito.',act:pay(15000)}),
-    {who:'moises',t:'Le dije que cinco arepas eran muchas.'},
+    {who:'moises',t:'Te dije que cinco arepas eran muchas.'},
     {who:'kath',t:'Y sentía un peso en la cara, como un casco de astronauta. Peludo.',set:{kath:{expr:'worried'}}},
     {who:'nar',t:'Al lado de la almohada, el casco se estira y bosteza…',add:ch(.5)},
     {who:'shanty',t:'¡Miau!'},
@@ -9104,7 +9123,7 @@ pinball:()=>[
     {who:'nar',t:'Feria de Manizales. Luces, música y olor a crispetas.'},
     {who:'moises',t:'¡Una máquina de pinball! Yo era el campeón de mi barrio.',set:{moises:{mode:'cheer'}}},
     {who:'kath',t:'¿Sí? Pues quite, que voy yo.',set:{kath:{mode:'happy',expr:'happy'}}},
-    {who:'moises',t:'Está bien… pero no le pegue a la máquina.',set:{moises:{mode:'stand'}}},
+    {who:'moises',t:'Está bien… pero no le pegues a la máquina.',set:{moises:{mode:'stand'}}},
     {who:'nar',t:'Toca para lanzar la bola. Toca el lado izquierdo o el derecho de la pantalla para mover cada aleta. Prende las letras Y-U-C-A y todos los puntos valen más.'}
   ]})),
   ()=>go(PinballF()),
@@ -9123,13 +9142,13 @@ cuatro:()=>[
     {who:'nar',t:'Un parque de Ibagué, bajo los ocobos en flor. Hay un tablero en la banca.'},
     {who:'moises',t:'El que pierda paga los helados.',set:{moises:{mode:'cheer'}}},
     {who:'kath',t:'Listo. Yo juego con yucas y usted con arepas.',set:{kath:{mode:'happy',expr:'happy'}}},
-    {who:'moises',t:'Le aviso que en esto nadie me gana.',set:{moises:{mode:'stand'}}},
+    {who:'moises',t:'Te aviso que en esto nadie me gana.',set:{moises:{mode:'stand'}}},
     {who:'nar',t:'Toca una columna para soltar tu yuca. Gana quien junte cuatro seguidas: acostadas, paradas o en diagonal. Ojo: también hay que taparle las de él.'}
   ]})),
   ()=>go(CuatroLinea()),
   ()=>go(Cut({th:'parque',actors:KM(.3,.7),lines:[
     R3({who:'kath',t:'¡Gané! El mío de guanábana, por favor. Doble.',set:{kath:{mode:'happy',expr:'happy'}}},{who:'moises',t:'¡Gané yo! Pero igual los pago. Soy un caballero.',act:pay(15000)},{who:'kath',t:'Se dejó comprar por unas yucas. ¡Y paga los helados!',act:pay(15000)}),
-    {who:'moises',t:'Aquí están los helados. Uno para usted, otro para… ¿y el mío?',set:{moises:{mode:'shock'}}},
+    {who:'moises',t:'Aquí están los helados. Uno para ti, otro para… ¿y el mío?',set:{moises:{mode:'shock'}}},
     {who:'nar',t:'Debajo de la banca, alguien tiene el bigote lleno de helado…',add:ch(.5)},
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'¡Shanty! ¡Ese era el helado de Moisés!',fx:'shake',set:{kath:{expr:'shock'}}}
@@ -9141,7 +9160,7 @@ esmeraldas:()=>[
   ()=>go(Cut({th:'muzo',music:'misterio',actors:[{id:'kath',kind:'kath',x:.22},{id:'minero',x:.52,face:-1},{id:'moises',x:.8,face:-1}],lines:[
     {who:'nar',t:'Muzo, Boyacá. En estas montañas salen las esmeraldas más famosas del mundo.'},
     {who:'minero',t:'Mija, tome este casco. Y no camine debajo de las piedras.'},
-    {who:'moises',t:'Yo la espero aquí afuera. Alguien tiene que cuidar el almuerzo.'},
+    {who:'moises',t:'Yo te espero aquí afuera. Alguien tiene que cuidar el almuerzo.'},
     {who:'kath',t:'Cobarde. Le voy a traer una esmeralda del tamaño de una arepa.',set:{kath:{mode:'happy',expr:'happy'}}},
     {who:'nar',t:'Mueve a Katherin con las flechas o deslizando el dedo. Cava, junta esmeraldas y corre a la salida. Si quitas la tierra de abajo, ¡la piedra se cae! Y si una piedra te estorba, empuja hasta que se rompa.'}
   ]})),
@@ -9160,15 +9179,15 @@ mcocora:()=>[
   ()=>go(Card('Paseo','mcocora','Mundo Cocora','Un cangrejo pirata se robó la Arepa Dorada y escondió un pedazo entre las palmas de cera.')),
   ()=>go(Cut({th:'mcocora',music:'bambuco',actors:KM(.3,.7),lines:[
     {who:'nar',t:'Valle de Cocora, Quindío. Las palmas más altas del mundo se pierden entre la neblina.'},
-    {who:'tenaza',t:'¡Soy el Capitán Tenaza! ¡La Arepa Dorada es mía, y la partí en cinco pedazos!',fx:'shake'},
+    {who:'tenaza',t:'¡Soy el Capitán Tenaza! ¡La Arepa Dorada es mía, y la partí en cinco pedazos!',add:{id:'tenaza',kind:'tenaza',x:.5},fx:'shake'},
     {who:'kath',t:'¿Un cangrejo pirata? ¿Y en la montaña?',set:{kath:{expr:'shock'}}},
-    {who:'moises',t:'Hay un pedazo al final del valle. ¡La espero en la finca!',set:{moises:{mode:'cheer'}}},
+    {who:'moises',t:'Hay un pedazo al final del valle. ¡Te espero en la finca!',set:{moises:{mode:'cheer'}}},
     {who:'nar',t:'Camina con ◀ ▶ y salta con el botón rosado. Golpea las cajitas desde abajo y cae encima de los bichos. Las hamacas rebotan: mantén el botón para llegar más alto.'}
   ]})),
   ()=>go(Mundo(W_COCORA)),
   ()=>go(Cut({th:'mcocora',actors:KM(.3,.7),lines:[
     R3({who:'kath',t:'¡Encontré un pedazo de la Arepa Dorada!',set:{kath:{mode:'happy',expr:'happy'}}},{who:'kath',t:'¡Encontré un pedazo de la Arepa Dorada!',set:{kath:{mode:'happy',expr:'happy'}}},{who:'kath',t:'Las yucas me trajeron volando. ¡Y aquí está el pedazo!',set:{kath:{mode:'happy',expr:'happy'}}}),
-    {who:'moises',t:'Pero mire… ¡está mordido!',set:{moises:{mode:'shock'}}},
+    {who:'moises',t:'Pero mira… ¡está mordido!',set:{moises:{mode:'shock'}}},
     {who:'kath',t:'¿Mordido? ¿Por quién?',set:{kath:{expr:'worried'}}},
     {who:'nar',t:'Detrás de una palma de cera, alguien se limpia los bigotes…',add:ch(.5)},
     {who:'shanty',t:'¡Miau!'},
@@ -9180,14 +9199,14 @@ msal:()=>[
   ()=>go(Card('Paseo','msal','Mundo Sal','Debajo de Nemocón hay una mina de sal muy, muy oscura. Adentro brilla un pedazo de la Arepa Dorada.')),
   ()=>go(Cut({th:'msal',music:'misterio',actors:KM(.3,.7),lines:[
     {who:'nar',t:'Una mina de sal en Nemocón, Cundinamarca. Todo brilla… lo poquito que se ve.'},
-    {who:'moises',t:'Tome la linterna. Yo la espero en la salida, donde hay luz.',set:{moises:{mode:'point'}}},
+    {who:'moises',t:'Toma la linterna. Yo te espero en la salida, donde hay luz.',set:{moises:{mode:'point'}}},
     {who:'kath',t:'Qué valiente, Moisés.',set:{kath:{expr:'worried'}}},
     {who:'nar',t:'Camina con ◀ ▶ y salta con el botón rosado. Golpea las cajitas desde abajo y cae encima de los bichos. Las puntas de sal del techo tiemblan antes de caer, y las vagonetas te llevan sobre los huecos.'}
   ]})),
   ()=>go(Mundo(W_SAL)),
   ()=>go(Cut({th:'msal',actors:KM(.3,.7),lines:[
     R3({who:'kath',t:'¡Otro pedazo de la Arepa Dorada! Con esta sal hasta sabe mejor.',set:{kath:{mode:'happy',expr:'happy'}}},{who:'kath',t:'¡Otro pedazo de la Arepa Dorada! Con esta sal hasta sabe mejor.',set:{kath:{mode:'happy',expr:'happy'}}},{who:'kath',t:'Los mineros me sacaron en la vagoneta por unas yucas. ¡Y traje el pedazo!',set:{kath:{mode:'happy',expr:'happy'}}}),
-    {who:'moises',t:'Un momento. ¿Oyó eso? Algo viene detrás de usted.',set:{moises:{mode:'shock'}}},
+    {who:'moises',t:'Un momento. ¿Oíste eso? Algo viene detrás de ti.',set:{moises:{mode:'shock'}}},
     {who:'nar',t:'Dos ojos verdes brillan en el túnel…',add:ch(.5)},
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'¡Shanty! ¡Casi me mata del susto!',fx:'shake',set:{kath:{expr:'shock'}}}
@@ -9198,8 +9217,8 @@ mmar:()=>[
   ()=>go(Card('Paseo','mmar','Mundo Mar','Islas del Rosario. Un pedazo de la Arepa Dorada se hundió con el barco del Capitán Tenaza.')),
   ()=>go(Cut({th:'sanandres',music:'cumbia2',actors:KM(.3,.7),lines:[
     {who:'nar',t:'Islas del Rosario, mar Caribe. El agua es tan clara que se ve el barco hundido.'},
-    {who:'tenaza',t:'¡Mi barco! ¡Mi arepa! ¡Nadie baje allá!'},
-    {who:'moises',t:'Yo ya tengo mi casco de buzo. La espero en el barco.',set:{moises:{mode:'cheer'}}},
+    {who:'tenaza',t:'¡Mi barco! ¡Mi arepa! ¡Nadie baje allá!',add:{id:'tenaza',kind:'tenaza',x:.5}},
+    {who:'moises',t:'Yo ya tengo mi casco de buzo. Te espero en el barco.',set:{moises:{mode:'cheer'}}},
     {who:'kath',t:'Eso es una pecera, Moisés.',set:{kath:{expr:'worried'}}},
     {who:'nar',t:'Cada toque del botón rosado es una patada hacia arriba. Usa ◀ ▶ para nadar. Aquí no se puede caer encima de los bichos: esquívalos o tírales yucas.'}
   ]})),
@@ -9218,13 +9237,13 @@ mnieve:()=>[
   ()=>go(Cut({th:'mnieve',music:'carranga',actors:KM(.3,.7),lines:[
     {who:'nar',t:'Sierra Nevada del Cocuy, Boyacá. Aquí hace un frío que pela.'},
     {who:'kath',t:'¡Yo soy de tierra caliente! ¿Quién esconde una arepa en la nieve?',set:{kath:{expr:'worried'}}},
-    {who:'moises',t:'Un cangrejo pirata. Vaya, que yo le tengo chocolate caliente en el refugio.',set:{moises:{mode:'cheer'}}},
+    {who:'moises',t:'Un cangrejo pirata. Ve, que yo te tengo chocolate caliente en el refugio.',set:{moises:{mode:'cheer'}}},
     {who:'nar',t:'Camina con ◀ ▶ y salta con el botón rosado. Golpea las cajitas desde abajo y cae encima de los bichos. El hielo resbala, así que frena antes de los huecos. Y cuando sople el viento, salta con más ganas.'}
   ]})),
   ()=>go(Mundo(W_NIEVE)),
   ()=>go(Cut({th:'mnieve',actors:KM(.3,.7),lines:[
     R3({who:'kath',t:'¡Otro pedazo de la Arepa Dorada! Está duro como una piedra.',set:{kath:{mode:'happy',expr:'happy'}}},{who:'kath',t:'¡Otro pedazo de la Arepa Dorada! Está duro como una piedra.',set:{kath:{mode:'happy',expr:'happy'}}},{who:'kath',t:'Un oso me cargó hasta el refugio por unas yucas. ¡Y me dio el pedazo!',set:{kath:{mode:'happy',expr:'happy'}}}),
-    {who:'moises',t:'Tome su chocolate. Le puse queso y… ¿dónde está el queso?',set:{moises:{mode:'shock'}}},
+    {who:'moises',t:'Toma tu chocolate. Le puse queso y… ¿dónde está el queso?',set:{moises:{mode:'shock'}}},
     {who:'nar',t:'Detrás de Moisés, alguien se lame los bigotes…',add:ch(.5)},
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'¡Shanty! ¡Se comió el queso del chocolate!',fx:'shake',set:{kath:{expr:'shock'}}}
@@ -9235,21 +9254,21 @@ mcastillo:()=>[
   ()=>go(Card('Paseo','mcastillo','Mundo Castillo','El Castillo de San Felipe, en Cartagena. Aquí se esconde el Capitán Tenaza con el pedazo más grande.')),
   ()=>go(Cut({th:'mcastillo',music:'batalla',actors:KM(.3,.7),lines:[
     {who:'nar',t:'Castillo de San Felipe de Barajas, Cartagena. Cae el sol y se oyen cañones.'},
-    {who:'tenaza',t:'¡Jajaja! ¡El pedazo más grande es mío! ¡Artilleros, fuego!',fx:'shake'},
+    {who:'tenaza',t:'¡Jajaja! ¡El pedazo más grande es mío! ¡Artilleros, fuego!',add:{id:'tenaza',kind:'tenaza',x:.5},fx:'shake'},
     {who:'kath',t:'Este cangrejo no sabe con quién se metió.',set:{kath:{mode:'happy',expr:'happy'}}},
-    {who:'moises',t:'¡Cuidado con las pinzas! Sáltele en el sombrero.',set:{moises:{mode:'shock'}}},
+    {who:'moises',t:'¡Cuidado con las pinzas! Sáltale en el sombrero.',set:{moises:{mode:'shock'}}},
     {who:'nar',t:'Camina con ◀ ▶ y salta con el botón rosado. Golpea las cajitas desde abajo y cae encima de los bichos. Las balas de cañón también se pueden pisar. Al final, salta varias veces sobre el sombrero del Capitán.'}
   ]})),
   ()=>go(Mundo(W_CAST)),
   ()=>go(Cut({th:'mcastillo',actors:KM(.3,.7),lines:[
     R3({who:'kath',t:'¡Le gané al Capitán Tenaza! ¡El pedazo más grande es nuestro!',set:{kath:{mode:'happy',expr:'happy'}}},{who:'kath',t:'¡Le gané al Capitán Tenaza! ¡El pedazo más grande es nuestro!',set:{kath:{mode:'happy',expr:'happy'}}},{who:'kath',t:'El Capitán me cambió su pedazo por un bulto de yucas. ¡Trato hecho!',set:{kath:{mode:'happy',expr:'happy'}}}),
-    {who:'tenaza',t:'Está bien… pero ¿me dan un pedacito? Tengo hambre desde 1741.'},
+    {who:'tenaza',t:'Está bien… pero ¿me dan un pedacito? Tengo hambre desde 1741.',add:{id:'tenaza',kind:'tenaza',x:.5}},
     {who:'moises',t:'Venga, Capitán. En esta mesa hay para todos.',set:{moises:{mode:'cheer'}}},
-    {who:'nar',t:'Van a servir la Arepa Dorada. En el plato solo quedan boronas y unos bigotes…',add:ch(.5)},
+    {who:'nar',t:'Van a servir la Arepa Dorada. En el plato solo quedan boronas y unos bigotes…',add:ch(.88)},
     {who:'shanty',t:'¡Miau!'},
     {who:'kath',t:'¡SHANTY! ¡Se comió la arepa más famosa de Colombia!',fx:'shake',set:{kath:{expr:'shock'}}}
   ]})),
-  ()=>go(TripDone('mcastillo','mcastillo','Mundo Castillo','Katherin le ganó al Capitán Tenaza en San Felipe. La Arepa Dorada se la comió Shanty.'))
+  ()=>go(TripDone('mcastillo','mcastillo','Mundo Castillo',siGano('Katherin le ganó al Capitán Tenaza en San Felipe. La Arepa Dorada se la comió Shanty.','Katherin consiguió el último pedazo en San Felipe. La Arepa Dorada se la comió Shanty.')))
 ]
 };
 // the farm keeps its own wallet: replaying an old level uses that level's money, and the farm's money waits
